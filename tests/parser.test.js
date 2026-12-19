@@ -75,7 +75,7 @@ try {
   const r = parseSetup(sample);
   const p = r.plan;
   const checks = [
-    ["name", p.name === "Rohit"], ["theme", p.theme === "midnight"], ["habits", p.habits.length === 2 && p.habits[1].weekdays.join() === "1,2,3,4,5"],
+    ["name", p.name === "Rohit"], ["theme (old name maps to new)", p.theme === "aurora"], ["habits", p.habits.length === 2 && p.habits[1].weekdays.join() === "1,2,3,4,5"],
     ["daily habit", p.habits[0].weekdays.length === 7], ["repeat time", p.repeats[0].time === "07:00"], ["repeat days", p.repeats[0].weekdays.join() === "1,3,5"],
     ["goals", p.goals[0].steps.length === 2], ["projects", p.projects[1].progress === 70], ["cards", p.cards.quit === false], ["book", p.book.totalPages === 290],
     ["lines", r.lines.length >= 9],

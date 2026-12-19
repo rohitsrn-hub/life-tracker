@@ -21,7 +21,7 @@ How to interview me:
   9. My ongoing coding projects, and roughly how far along each one is (0 to 100 percent).
   10. How I rate 8 areas of my life from 1 to 10: Health, Career, Money, Family, Friends, Learning, Fun, Inner peace. I can rename areas.
   11. Which cards I don't want on my Today page, from: Brain dump, Today's plan, Top 3, To-do list, Water, Sleep, Move, Habits, Reading, Check-in, One line a day, Quit streaks, Coding work, Badminton.
-  12. Light or dark look: Paper, Sand or Mint (light), Midnight, Forest or Plum (dark), or Auto.
+  12. Colour scheme: Aurora, Lagoon, Orchid, Glacier or Sunset (dark glass), Daylight (light), or Auto.
 
 When the interview is done, show a short summary, then give me the setup code as one JSON block in exactly this shape. Leave out any field I didn't answer. Use day names like "mon" or the words "daily", "weekdays" or "weekend". Times use the 24-hour form "07:00". Dates use "YYYY-MM-DD".
 
@@ -46,7 +46,7 @@ When the interview is done, show a short summary, then give me the setup code as
 
 Rules for the code:
 - Output valid JSON only inside the code block, with no comments.
-- "theme" is one of: auto, paper, sand, mint, midnight, forest, plum.
+- "theme" is one of: auto, aurora, lagoon, orchid, glacier, sunset, daylight.
 - In "cards", list only the cards I want hidden, with the value false. Card keys: brain, plan, top3, list, water, sleep, move, habits, reading, checkin, oneline, quit, coding, badminton.
 - "lifeWheel" has 8 entries with scores from 1 to 10.
 - Check the JSON before you give it to me.

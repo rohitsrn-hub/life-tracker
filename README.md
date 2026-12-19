@@ -8,7 +8,18 @@ A personal planner and life tracker for 2027 in one HTML file. It opens in any b
 - **Week:** the week's plan; type "dentist tue 4pm" and it lands on the right day.
 - **2027:** word for the year, life wheel, goals with steps, coding projects overview, the year in days.
 - **Notes:** quick notes with search.
-- **Me:** name, targets, habits, repeating items, projects, which cards show, 6 looks, setup code, backup and restore.
+- **Me:** name, targets, habits, repeating items, projects, which cards show, 6 colour schemes, setup code, backup and restore.
+
+## Look and feel
+
+Dark glass cards with soft gradient glows, in six colour schemes: Aurora, Lagoon, Orchid, Glacier, Sunset and a light Daylight (or Auto, which follows your device). Tiles respond to taps:
+
+- **Water:** tap the glass and it fills by one glass, with a wave. The dots and − button set or undo.
+- **Move:** the ring fills as you add minutes and glows once you reach your goal.
+- **Sleep:** a 7-night bar chart that grows as you log.
+- **Week:** drag a plan item to another day or hour (snaps to 15 min); a toast lets you undo. Tap an item to tick it off.
+- **Life wheel:** drag a point on the wheel, or tap the 10-step bars, to rate an area.
+- Numbers count up and cards rise in when you switch tabs. Motion is turned off if your device asks for reduced motion.
 
 ## Your data
 

@@ -48,6 +48,9 @@ ok(w.LT.state.days[tk].tasks.some(t => t.done) || w.LT.state.days[tk].repeatDone
 // water, move, sleep, pages, mood
 click(w, d.querySelectorAll('[data-act="water-set"]')[2]);
 ok(w.LT.state.days[tk].water === 3, "water 3");
+click(w, q(d, '[data-act="water-add"]')); ok(w.LT.state.days[tk].water === 4, "tap glass adds one");
+ok(q(d, ".vessel .liquid") && q(d, ".vessel .liquid").dataset.to === "50.0%", "glass fills to 50%");
+click(w, q(d, '[data-act="water-sub"]')); ok(w.LT.state.days[tk].water === 3, "minus removes one");
 click(w, q(d, '[data-act="move-add"][data-n="15"]'));
 ok(w.LT.state.days[tk].move === 15, "move 15");
 click(w, q(d, '[data-act="sleep-step"][data-d="0.5"]'));
@@ -95,8 +98,8 @@ click(w, q(d, '[data-act="tab"][data-tab="me"]'));
 q(d, '[name="newhabit"]').value = "Walk 30 minutes";
 click(w, q(d, '[data-act="habit-add"]'));
 ok(w.LT.state.habits.length === 1, "habit added");
-click(w, q(d, '[data-act="theme-set"][data-t="forest"]'));
-ok(d.documentElement.dataset.theme === "forest", "theme forest");
+click(w, q(d, '[data-act="theme-set"][data-t="lagoon"]'));
+ok(d.documentElement.dataset.theme === "lagoon", "theme lagoon");
 const cb = q(d, '[data-ch="card-toggle"][data-k="quit"]'); cb.checked = false; cb.dispatchEvent(new w.Event("change", { bubbles: true }));
 ok(w.LT.state.settings.cards.quit === false, "card hidden");
 
@@ -134,7 +137,7 @@ ok(cells2027 === 365, "365 day squares (" + cells2027 + ")");
 const janLead = d.querySelectorAll(".month")[0].querySelectorAll(".mgrid span.blank").length;
 ok(janLead === 4, "1 Jan 2027 sits under Friday (4 blanks before it in a Mon-first grid)");
 ok(q(d, "table.t") && q(d, "table.t").textContent.includes("RhinoDrishti"), "projects overview");
-change(w, q(d, '[data-ch="wheel-score"][data-i="2"]'), "2");
+click(w, q(d, '[data-act="wheel-set"][data-i="2"][data-n="2"]'));
 ok(w.LT.state.lifeWheel[2].score === 2 && q(d, "h2.ct .meta").textContent.includes(w.LT.state.lifeWheel[2].area), "life wheel lowest");
 q(d, '[name="newgoal"]').value = "Run a 10K";
 click(w, q(d, '[data-act="goal-add"]'));
