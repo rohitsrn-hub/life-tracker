@@ -129,7 +129,7 @@ ok(d.querySelectorAll(".wday").length === 7, "next week renders");
 // Year tab
 click(w, q(d, '[data-act="tab"][data-tab="year"]'));
 ok(d.querySelectorAll(".month").length === 12, "12 months");
-const cells2027 = [...d.querySelectorAll(".mgrid span:not(.blank)")].length;
+const cells2027 = [...d.querySelectorAll(".mgrid span:not(.blank):not(.hd)")].length;
 ok(cells2027 === 365, "365 day squares (" + cells2027 + ")");
 const janLead = d.querySelectorAll(".month")[0].querySelectorAll(".mgrid span.blank").length;
 ok(janLead === 4, "1 Jan 2027 sits under Friday (4 blanks before it in a Mon-first grid)");

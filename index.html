@@ -6,6 +6,7 @@
 <title>Life Tracker 1.0</title>
 <meta name="description" content="A personal 2027 planner and life tracker. Everything you enter stays in your own browser.">
 <meta name="theme-color" content="#0f766e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Ccircle cx='13' cy='13' r='11' fill='none' stroke='%230f766e' stroke-width='3'/%3E%3Cpath d='M8 13.5l3.2 3.2L18.5 9' fill='none' stroke='%230f766e' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{--radius:14px;--gap:14px;--font:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif}
 [data-theme=paper]{--bg:#f6f5f1;--surface:#ffffff;--surface2:#f0efea;--text:#1d2329;--muted:#66707a;--line:#e2e0d8;--accent:#0f766e;--soft:#d6efec;--on:#ffffff;--warm:#b45309}
@@ -30,7 +31,7 @@ a{color:var(--accent)}
 .tab.on{color:var(--accent);background:var(--soft)}
 .clock{color:var(--muted);font-size:13px;white-space:nowrap}
 main{max-width:1280px;margin:0 auto;padding:18px}
-.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:var(--gap)}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:var(--gap);grid-auto-flow:row dense}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;min-width:0}
 .c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
 @media (max-width:1100px){.c3{grid-column:span 6}.c4{grid-column:span 6}.c5,.c7{grid-column:span 12}.c8{grid-column:span 12}}
@@ -99,6 +100,7 @@ input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
 .mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .mgrid span{aspect-ratio:1;border-radius:4px;background:var(--surface2)}
 .mgrid span.blank{background:none}
+.mgrid span.hd{background:none;aspect-ratio:auto;font-size:9px;color:var(--muted);text-align:center}
 .mgrid span.t{outline:2px solid var(--text);outline-offset:-1px}
 .word{font-size:46px;font-weight:850;letter-spacing:.04em;text-transform:uppercase;line-height:1;color:var(--accent);word-break:break-word}
 .wheel-rows{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
@@ -147,6 +149,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 const KEY = "lifeTracker.v1";
 const VERSION = 1;
 const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const DOW_FULL = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const DAYNAMES = {sun:0,sunday:0,mon:1,monday:1,tue:2,tues:2,tuesday:2,wed:3,weds:3,wednesday:3,thu:4,thur:4,thurs:4,thursday:4,fri:5,friday:5,sat:6,saturday:6};
 const MONTHS = {jan:0,january:0,feb:1,february:1,mar:2,march:2,apr:3,april:3,may:4,jun:5,june:5,jul:6,july:6,aug:7,august:7,sep:8,sept:8,september:8,oct:9,october:9,nov:10,november:10,dec:11,december:11};
@@ -411,7 +414,7 @@ function renderToday(){
   const next = items.find(i => !i.done && i.time && i.time >= pad(hr)+":"+pad(now.getMinutes()));
   let out = `<div class="grid">`;
   out += `<section class="card c5"><div class="hero"><div>
-      <div class="muted small">${DOW[now.getDay()]}day</div>
+      <div class="muted small">${DOW_FULL[now.getDay()]}</div>
       <div class="big">${MON[now.getMonth()]} ${now.getDate()}</div>
       <div style="margin-top:8px;font-weight:600">${greet}${S.settings.name?", "+esc(S.settings.name):""}.</div>
       <div class="muted small">${next?"Next: "+esc(next.text)+" at "+fmtTime(next.time):items.length?(doneN===items.length?"Everything on today's plan is done.":"Nothing else timed today."):"Nothing planned yet. Use the brain dump."}</div>
@@ -419,7 +422,7 @@ function renderToday(){
     <div style="margin-top:14px" class="row small muted"><span class="grow">${yearLine}</span></div>
     <div class="bar" style="margin-top:6px"><i style="width:${(yearPct*100).toFixed(1)}%"></i></div></section>`;
   if(C.brain) out += card("c4","Brain dump","one thought per line",`
-    <textarea id="dump" placeholder="dentist tue 4pm&#10;gym every mon wed fri 7am&#10;buy flowers&#10;call mom sat 10am"></textarea>
+    <textarea id="dump" rows="5" style="min-height:118px" placeholder="dentist tue 4pm&#10;gym every mon wed fri 7am&#10;buy flowers&#10;call mom sat 10am"></textarea>
     <div class="row" style="margin-top:8px"><span class="tiny muted grow">Days, dates and times go to the plan. The rest goes to the to-do list.</span><button class="btn pri" data-act="dump-sort">Sort it</button></div>
     ${UI.lastSort?`<div class="sortout">${UI.lastSort.map(r=>`<div><b>${esc(r.text)}</b> → ${esc(r.where)}</div>`).join("")}</div>`:""}`);
   if(C.top3) out += card("c3","Top 3","today",`<div>${d.top3.map((t,i)=>`<div class="check ${t.done?"done":""}"><button class="tick ${t.done?"on":""}" data-act="top3-toggle" data-i="${i}" aria-label="Mark done"></button><input type="text" class="grow" style="background:none;border:0;padding:4px 0" data-ch="top3-text" data-i="${i}" value="${esc(t.text)}" placeholder="${["The one that matters most","Second","Third"][i]}"></div>`).join("")}</div>`);
@@ -446,7 +449,7 @@ function renderToday(){
     const last7 = Array.from({length:7},(_,i)=>keyOf(addDays(t0,i-6)));
     const vals = last7.map(k2 => peek(k2).sleep || 0), logged = vals.filter(v=>v>0);
     const avg = logged.length ? (logged.reduce((a,b)=>a+b,0)/logged.length).toFixed(1) : "–";
-    out += card("c3","Sleep","7-night avg "+avg+" h",`<div class="row"><span class="mid">${d.sleep!=null?d.sleep:"–"}<span class="small muted"> h last night</span></span><span class="grow"></span><button class="btn sm" data-act="sleep-step" data-d="-0.5" aria-label="Less">−</button><button class="btn sm" data-act="sleep-step" data-d="0.5" aria-label="More">+</button></div>
+    out += card("c3","Sleep","7-night avg "+avg+" h",`<div class="row"><span class="mid">${d.sleep!=null?d.sleep+`<span class="small muted"> h last night</span>`:`<span class="small muted" style="font-weight:500">Not logged. Tap + to log</span>`}</span><span class="grow"></span><button class="btn sm" data-act="sleep-step" data-d="-0.5" aria-label="Less">−</button><button class="btn sm" data-act="sleep-step" data-d="0.5" aria-label="More">+</button></div>
       <div style="margin-top:10px">${bars(vals, Math.max(10, ...vals), 46, last7.map(k2=>DOW[parseKey(k2).getDay()][0]))}</div>`);
   }
   if(C.move){
@@ -460,18 +463,18 @@ function renderToday(){
       const dots = Array.from({length:7},(_,i)=>{ const dd = addDays(t0,i-6), kk = keyOf(dd); const isD = (h.weekdays||[]).includes(dd.getDay()) && (!h.created || h.created<=kk); const ok = peek(kk).habitsDone.includes(h.id); return `<i class="${ok?"d":isD?(kk===k?"":"m"):"n"}" title="${fmtDate(dd)}"></i>`; }).join("");
       return `<div class="check ${done?"done":""}" style="${isDue?"":"opacity:.55"}"><button class="tick ${done?"on":""}" data-act="habit-toggle" data-id="${h.id}" aria-label="Mark done"></button><span class="txt grow">${esc(h.name)}${isDue?"":` <span class="tag">rest day</span>`}</span><span class="dots">${dots}</span><span class="tiny muted" style="min-width:28px;text-align:right">${habitStreak(h)}d</span></div>`;
     }).join("") : `<div class="empty">No habits yet. Add them in Me.</div>`;
-    out += card("c5","Habits",due.filter(h=>d.habitsDone.includes(h.id)).length+" of "+due.length+" today",rows);
+    out += card("c6","Habits",due.filter(h=>d.habitsDone.includes(h.id)).length+" of "+due.length+" today",rows);
   }
   if(C.reading){
     const b = S.book, tp = T.pages||20;
-    out += card("c4","Reading",d.pages+" / "+tp+" pages today",`<div class="row"><input type="text" data-ch="book-title" value="${esc(b.title)}" placeholder="Book you're reading"><input type="number" min="0" data-ch="book-total" value="${b.totalPages||""}" placeholder="Pages" aria-label="Total pages"></div>
+    out += card("c6","Reading",d.pages+" / "+tp+" pages today",`<div class="row"><input type="text" data-ch="book-title" value="${esc(b.title)}" placeholder="Book you're reading"><input type="number" min="0" data-ch="book-total" value="${b.totalPages||""}" placeholder="Pages" aria-label="Total pages"></div>
       <div class="bar" style="margin-top:10px"><i style="width:${Math.min(100,d.pages/tp*100)}%"></i></div>
       <div class="row" style="margin-top:10px"><button class="btn sm" data-act="pages-add" data-n="-5">−5</button><button class="btn sm" data-act="pages-add" data-n="1">+1</button><button class="btn sm" data-act="pages-add" data-n="5">+5</button><button class="btn sm pri" data-act="pages-add" data-n="10">+10</button><span class="grow"></span>
       <span class="tiny muted">${b.totalPages?Math.min(b.pagesRead,b.totalPages)+" / "+b.totalPages+" of book":b.pagesRead+" pages read"}</span></div>`);
   }
   if(C.checkin){
     const seg = (act, val, labels) => `<div class="seg">${labels.map((l,i)=>`<button class="${val===i+1?"on":""}" data-act="${act}" data-n="${i+1}">${l}</button>`).join("")}</div>`;
-    out += card("c4","Check-in","about 10 seconds",`<div class="small muted" style="margin-bottom:4px">Mood</div>${seg("mood-set",d.mood,["Rough","Low","Okay","Good","Great"])}
+    out += card("c6","Check-in","about 10 seconds",`<div class="small muted" style="margin-bottom:4px">Mood</div>${seg("mood-set",d.mood,["Rough","Low","Okay","Good","Great"])}
       <div class="small muted" style="margin:10px 0 4px">Energy</div>${seg("energy-set",d.energy,["Empty","Low","Steady","High","Full"])}`);
   }
   if(C.coding) out += renderCodingCard(k);
@@ -558,7 +561,7 @@ function renderYear(){
     <div class="muted" style="margin:8px 0 12px">${esc(S.settings.wordLine || "One line on what the word means to you.")}</div>
     <div class="row wrap"><input type="text" data-ch="word" value="${esc(S.settings.wordOfYear)}" placeholder="One word" style="max-width:180px"><input type="text" class="grow" data-ch="wordline" value="${esc(S.settings.wordLine)}" placeholder="What it means"></div></section>`;
   const low = S.lifeWheel.reduce((a,b)=> b.score < a.score ? b : a, S.lifeWheel[0]);
-  out += `<section class="card c5"><h2 class="ct"><span class="dot"></span>Life wheel<span class="meta">lowest: ${esc(low.area)}</span></h2>${radar(S.lifeWheel, 300)}</section>`;
+  out += `<section class="card c5"><h2 class="ct"><span class="dot"></span>Life wheel<span class="meta">${S.lifeWheel.every(a=>a.score===low.score)?"all areas equal":"lowest: "+esc(low.area)}</span></h2>${radar(S.lifeWheel, 300)}</section>`;
   out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Rate each area, 1 to 10</h2><div class="wheel-rows">${S.lifeWheel.map((a,i)=>`<div><div class="row small"><span class="grow">${esc(a.area)}</span><b>${a.score}</b></div><input type="range" min="1" max="10" value="${a.score}" data-ch="wheel-score" data-i="${i}" aria-label="${esc(a.area)}"></div>`).join("")}</div>
     <div class="tiny muted" style="margin-top:10px">Start with the lowest area. Small moves there change the most.</div></section>`;
   out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Goals<span class="meta">${S.goals.length} goals</span></h2>
@@ -584,7 +587,7 @@ function renderYear(){
   let months = "";
   for(let mo=0; mo<12; mo++){
     const first = new Date(yr,mo,1), n = new Date(yr,mo+1,0).getDate(), lead = (first.getDay()+6)%7;
-    let cells = Array.from({length:lead},()=>`<span class="blank"></span>`).join("");
+    let cells = ["M","T","W","T","F","S","S"].map(x=>`<span class="hd">${x}</span>`).join("") + Array.from({length:lead},()=>`<span class="blank"></span>`).join("");
     for(let dd=1; dd<=n; dd++){
       const k = keyOf(new Date(yr,mo,dd)), sc = k <= tk ? dayScore(k) : 0;
       const bg = sc>0 ? `background:color-mix(in srgb, var(--accent) ${Math.round(20+80*sc)}%, var(--surface2))` : "";
