@@ -618,7 +618,7 @@ function renderMe(){
   let out = `<div class="grid">`;
   out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>You</h2><div class="stack">
     <label class="small muted">Your name</label><input type="text" data-ch="set-name" value="${esc(st.name)}" placeholder="Name">
-    <label class="small muted">Planner year</label><input type="number" data-ch="set-year" value="${st.year}" min="2000" max="2100"></div></section>`;
+    <label class="small muted" style="display:block">Planner year</label><input type="number" data-ch="set-year" value="${st.year}" min="2000" max="2100"></div></section>`;
   out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Daily targets</h2><div class="stack">
     ${[["water","Water glasses",1],["sleep","Sleep hours",0.5],["move","Move minutes",5],["pages","Pages to read",1]].map(([k,l,s])=>`<div class="row"><span class="grow">${l}</span><input type="number" step="${s}" min="0" data-ch="target" data-k="${k}" value="${T[k]}"></div>`).join("")}</div></section>`;
   out += `<section class="card c12"><h2 class="ct"><span class="dot"></span>Look</h2><div class="themes">
