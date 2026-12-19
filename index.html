@@ -207,6 +207,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 .prow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line)}
 .prow .bar{height:6px}
 .pcol{align-self:start}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.pgrid .pcard{margin-bottom:0}
 .pcard{background:var(--field);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;transition:border-color .2s,box-shadow .25s}
 .pcard:hover{border-color:var(--line2);box-shadow:0 8px 24px -14px var(--glow)}
 .pcard.ext{border-color:color-mix(in srgb,var(--accent2) 45%,transparent)}
@@ -800,10 +801,11 @@ function renderProjects(){
   out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Log work</h2>${opts?`<div class="row wrap"><select name="lproj" style="flex:2;min-width:150px" aria-label="Project">${opts}</select><input type="number" name="lmin" min="5" step="5" value="60" style="width:80px" aria-label="Minutes"><span class="small muted">min</span></div>
     <div class="row" style="margin-top:8px"><input type="text" name="lnote" placeholder="What moved today?" data-enter="plog"><select name="ldelta" style="width:auto" aria-label="Progress change"><option value="0">No % change</option><option value="5">+5%</option><option value="10">+10%</option><option value="20">+20%</option></select><button class="btn pri" data-act="plog">Log</button></div>`:`<div class="empty">Add a project first.</div>`}</section>`;
   out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Add project</h2><div class="row wrap"><input type="text" name="pnew" placeholder="Project name" data-enter="padd" style="flex:2;min-width:150px"><select name="ptool" style="width:auto" aria-label="Tool">${Object.entries(TOOLS).map(([t,l])=>`<option value="${t}">${l}</option>`).join("")}</select><select name="pstat" style="width:auto" aria-label="Status"><option value="building">Building</option><option value="live">Live</option><option value="paused">Paused</option></select><button class="btn pri" data-act="padd">Add</button></div><div class="tiny muted" style="margin-top:8px">Tap ⋯ on a project to change its tools, kind, links or the project it belongs to.</div></section>`;
+  const hasPaused = shown.some(p=>p.status==="paused");
   ["live","building","paused"].forEach(s => {
     const list = shown.filter(p=>p.status===s);
     if(!list.length && s==="paused") return;
-    out += `<section class="card c4 pcol"><h2 class="ct"><span class="dot"></span>${PSTATUS[s]}<span class="meta">${list.length}</span></h2>${list.length?list.map(p=>pcard(p,k)).join(""):`<div class="empty">None${f!=="all"?" for "+TOOLS[f]:""}.</div>`}</section>`;
+    out += `<section class="card ${hasPaused?"c4":"c6"} pcol"><h2 class="ct"><span class="dot"></span>${PSTATUS[s]}<span class="meta">${list.length}</span></h2>${list.length?`<div class="pgrid">${list.map(p=>pcard(p,k)).join("")}</div>`:`<div class="empty">None${f!=="all"?" for "+TOOLS[f]:""}.</div>`}</section>`;
   });
   const minor = shown.filter(p=>p.status==="minor");
   out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Minor work<span class="meta">${minor.length} · ${hrs(minor.reduce((a,p)=>a+projMinutes(p.id),0))}</span></h2>
