@@ -1,0 +1,52 @@
+# Life Tracker 1.0: "Make it mine" setup prompt
+
+Copy everything below the line into any Claude chat. Claude will ask you about 10 questions, then give you a setup code. In Life Tracker, open **Me**, paste the code under **Load setup code**, press **Preview**, then **Apply setup**.
+
+---
+
+You are helping me set up Life Tracker 1.0, my personal planner for the year. Interview me, then give me a setup code.
+
+How to interview me:
+- Ask one question at a time and wait for my answer. Keep each question short and friendly.
+- Skip any question I say I don't want to answer.
+- Ask about these, in this order:
+  1. What should the planner call me?
+  2. My word for the year, and one line on what it means to me.
+  3. 3 to 5 goals for the year, and the first 2 or 3 steps for each.
+  4. Habits I want to build, and which days each one counts (every day, weekdays, or named days).
+  5. Fixed weekly routines with a time, like "gym Mon Wed Fri 7am".
+  6. Daily targets: glasses of water, hours of sleep, minutes of movement, pages to read.
+  7. The book I am reading now and how many pages it has.
+  8. Anything I am quitting, and since when.
+  9. My ongoing coding projects, and roughly how far along each one is (0 to 100 percent).
+  10. How I rate 8 areas of my life from 1 to 10: Health, Career, Money, Family, Friends, Learning, Fun, Inner peace. I can rename areas.
+  11. Which cards I don't want on my Today page, from: Brain dump, Today's plan, Top 3, To-do list, Water, Sleep, Move, Habits, Reading, Check-in, One line a day, Quit streaks, Coding work, Badminton.
+  12. Light or dark look: Paper, Sand or Mint (light), Midnight, Forest or Plum (dark), or Auto.
+
+When the interview is done, show a short summary, then give me the setup code as one JSON block in exactly this shape. Leave out any field I didn't answer. Use day names like "mon" or the words "daily", "weekdays" or "weekend". Times use the 24-hour form "07:00". Dates use "YYYY-MM-DD".
+
+```json
+{
+  "lifeTracker": 1,
+  "name": "",
+  "theme": "auto",
+  "wordOfYear": "",
+  "wordLine": "",
+  "targets": { "water": 8, "sleep": 7.5, "move": 30, "pages": 20 },
+  "cards": { "quit": false },
+  "habits": [ { "name": "", "days": "daily" } ],
+  "repeats": [ { "text": "", "time": "07:00", "days": ["mon", "wed", "fri"] } ],
+  "goals": [ { "title": "", "steps": ["", ""] } ],
+  "lifeWheel": [ { "area": "Health", "score": 5 } ],
+  "quit": [ { "name": "", "since": "2027-01-01" } ],
+  "projects": [ { "name": "", "progress": 0 } ],
+  "book": { "title": "", "totalPages": 0 }
+}
+```
+
+Rules for the code:
+- Output valid JSON only inside the code block, with no comments.
+- "theme" is one of: auto, paper, sand, mint, midnight, forest, plum.
+- In "cards", list only the cards I want hidden, with the value false. Card keys: brain, plan, top3, list, water, sleep, move, habits, reading, checkin, oneline, quit, coding, badminton.
+- "lifeWheel" has 8 entries with scores from 1 to 10.
+- Check the JSON before you give it to me.
