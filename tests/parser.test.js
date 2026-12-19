@@ -70,14 +70,14 @@ const days2027 = Math.round((new Date(2028, 0, 1) - jan1) / 86400000);
 if (days2027 !== 365) { fail++; console.log("FAIL 2027 should have 365 days, got", days2027); } else pass++;
 
 // setup code
-const sample = '```json\n{"lifeTracker":1,"name":"Rohit","theme":"midnight","wordOfYear":"Steady","wordLine":"Small things daily","targets":{"water":8,"sleep":7,"move":30,"pages":15},"cards":{"quit":false},"habits":[{"name":"Walk 30 minutes","days":"daily"},{"name":"No phone after 10","days":["mon","tue","wed","thu","fri"]}],"repeats":[{"text":"Gym","time":"7am","days":["mon","wed","fri"]}],"goals":[{"title":"Ship RhinoDrishti v2","steps":["Fix feeds","Deploy"]}],"lifeWheel":[{"area":"Health","score":6},{"area":"Career","score":8}],"quit":[{"name":"Sugar","since":"2027-01-01"}],"projects":[{"name":"RhinoDrishti","progress":40},{"name":"SARAI","progress":70}],"book":{"title":"Deep Work","totalPages":290}}\n```';
+const sample = '```json\n{"lifeTracker":1,"name":"Rohit","theme":"midnight","wordOfYear":"Steady","wordLine":"Small things daily","targets":{"water":8,"sleep":7,"move":30,"pages":15},"cards":{"insta":false},"habits":[{"name":"Walk 30 minutes","days":"daily"},{"name":"No phone after 10","days":["mon","tue","wed","thu","fri"]}],"repeats":[{"text":"Gym","time":"7am","days":["mon","wed","fri"]}],"goals":[{"title":"Ship RhinoDrishti v2","steps":["Fix feeds","Deploy"]}],"lifeWheel":[{"area":"Health","score":6},{"area":"Career","score":8}],"quit":[{"name":"Sugar","since":"2027-01-01"}],"projects":[{"name":"RhinoDrishti","progress":40},{"name":"SARAI","progress":70}],"book":{"title":"Deep Work","totalPages":290}}\n```';
 try {
   const r = parseSetup(sample);
   const p = r.plan;
   const checks = [
     ["name", p.name === "Rohit"], ["theme (old name maps to new)", p.theme === "aurora"], ["habits", p.habits.length === 2 && p.habits[1].weekdays.join() === "1,2,3,4,5"],
     ["daily habit", p.habits[0].weekdays.length === 7], ["repeat time", p.repeats[0].time === "07:00"], ["repeat days", p.repeats[0].weekdays.join() === "1,3,5"],
-    ["goals", p.goals[0].steps.length === 2], ["projects", p.projects[1].progress === 70], ["cards", p.cards.quit === false], ["book", p.book.totalPages === 290],
+    ["goals", p.goals[0].steps.length === 2], ["projects", p.projects[1].progress === 70], ["cards", p.cards.insta === false], ["book", p.book.totalPages === 290],
     ["lines", r.lines.length >= 9],
   ];
   checks.forEach(([n, ok]) => { if (ok) pass++; else { fail++; console.log("FAIL setup", n); } });

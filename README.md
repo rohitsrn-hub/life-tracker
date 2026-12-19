@@ -4,11 +4,12 @@ A personal planner and life tracker for 2027 in one HTML file. It opens in any b
 
 ## What's in it
 
-- **Today:** day ring, brain dump that sorts what you type, today's plan, top 3, to-do list, water, sleep, move, habits with streaks, reading, mood and energy check-in, coding work, badminton, one line a day, quit streaks.
+- **Today:** day ring, brain dump that sorts what you type, today's plan, top 3, to-do list, daily checks, water, sleep, move, habits with streaks, mood and energy check-in, projects today, Instagram, watching, AI learning, badminton, one line a day.
 - **Week:** the week's plan; type "dentist tue 4pm" and it lands on the right day.
-- **2027:** word for the year, life wheel, goals with steps, coding projects overview, the year in days.
-- **Notes:** quick notes with search.
-- **Me:** name, targets, habits, repeating items, projects, which cards show, 6 colour schemes, setup code, backup and restore.
+- **Projects:** every project across Claude, Antigravity, ChatGPT and other tools, grouped as live, building and paused, with progress, next step, a 14-day time chart, quick +30 min logging, minor one-off jobs, and a project feed for RoshOS.
+- **2027:** word for the year, life wheel, goals with steps, projects overview with hours per tool, series and movies watched, the year in days.
+- **Notes:** quick notes with search, and the full AI learning log.
+- **Me:** name, targets, habits, repeating items, Instagram accounts, daily checks, which cards show, 6 colour schemes, setup code, backup and restore.
 
 ## Look and feel
 
@@ -48,3 +49,26 @@ Paste [SETUP-PROMPT.md](SETUP-PROMPT.md) into any Claude chat, answer the questi
 - `index.html`: the whole planner.
 - `SETUP-PROMPT.md`: the setup interview prompt.
 - `skill/life-tracker-setup/SKILL.md`: the same interview as a Claude skill.
+
+## Project feed (for RoshOS)
+
+Projects → **Export feed** downloads a JSON file in this shape, and **Import feed** merges one back in. Importing matches projects by id or name, adds new ones, updates a project only when the feed's copy is newer, skips log entries it already has, and never deletes anything.
+
+```json
+{
+  "format": "lifetracker.projects",
+  "version": 1,
+  "source": "roshos",
+  "generatedAt": "2027-01-05T09:00:00+05:30",
+  "projects": [
+    { "id": "proj-example", "name": "Example app", "tools": ["claude"], "status": "building", "kind": "app",
+      "progress": 40, "nextStep": "Wire the login page", "parent": null,
+      "links": { "live": "", "repo": "" }, "updatedAt": "2027-01-05T08:55:00+05:30" }
+  ],
+  "logs": [
+    { "projectId": "proj-example", "date": "2027-01-05", "minutes": 45, "note": "Fixed the feed", "progressDelta": 5 }
+  ]
+}
+```
+
+`tools`: claude, antigravity, chatgpt, other. `status`: live, building, paused, minor. `kind`: app, content, data, plan. `parent` is another project's id in the same feed.

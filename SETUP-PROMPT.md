@@ -15,13 +15,14 @@ How to interview me:
   3. 3 to 5 goals for the year, and the first 2 or 3 steps for each.
   4. Habits I want to build, and which days each one counts (every day, weekdays, or named days).
   5. Fixed weekly routines with a time, like "gym Mon Wed Fri 7am".
-  6. Daily targets: glasses of water, hours of sleep, minutes of movement, pages to read.
-  7. The book I am reading now and how many pages it has.
-  8. Anything I am quitting, and since when.
-  9. My ongoing coding projects, and roughly how far along each one is (0 to 100 percent).
-  10. How I rate 8 areas of my life from 1 to 10: Health, Career, Money, Family, Friends, Learning, Fun, Inner peace. I can rename areas.
-  11. Which cards I don't want on my Today page, from: Brain dump, Today's plan, Top 3, To-do list, Water, Sleep, Move, Habits, Reading, Check-in, One line a day, Quit streaks, Coding work, Badminton.
-  12. Colour scheme: Aurora, Lagoon, Orchid, Glacier or Sunset (dark glass), Daylight (light), or Auto.
+  6. Daily targets: glasses of water, hours of sleep, minutes of movement.
+  7. Daily checks: small things I must tick off every day, like "sales files uploaded".
+  8. My ongoing projects. For each: the tool I build it in (Claude, Antigravity, ChatGPT or other), its status (live, building, paused, or minor for one-offs), roughly how far along it is (0 to 100 percent), the next step, and whether it is part of a bigger project.
+  9. My Instagram accounts and the tools I use for each.
+  10. The series and movies I am watching now, and for series, the season and episode I'm on.
+  11. How I rate 8 areas of my life from 1 to 10: Health, Career, Money, Family, Friends, Learning, Fun, Inner peace. I can rename areas.
+  12. Which cards I don't want on my Today page, from: Brain dump, Today's plan, Top 3, To-do list, Water, Sleep, Move, Habits, Check-in, Daily checks, Projects today, Instagram, Watching, AI learning, Badminton, One line a day.
+  13. Colour scheme: Aurora, Lagoon, Orchid, Glacier or Sunset (dark glass), Daylight (light), or Auto.
 
 When the interview is done, show a short summary, then give me the setup code as one JSON block in exactly this shape. Leave out any field I didn't answer. Use day names like "mon" or the words "daily", "weekdays" or "weekend". Times use the 24-hour form "07:00". Dates use "YYYY-MM-DD".
 
@@ -32,21 +33,23 @@ When the interview is done, show a short summary, then give me the setup code as
   "theme": "auto",
   "wordOfYear": "",
   "wordLine": "",
-  "targets": { "water": 8, "sleep": 7.5, "move": 30, "pages": 20 },
-  "cards": { "quit": false },
+  "targets": { "water": 8, "sleep": 7.5, "move": 30 },
+  "cards": { "oneline": false },
   "habits": [ { "name": "", "days": "daily" } ],
   "repeats": [ { "text": "", "time": "07:00", "days": ["mon", "wed", "fri"] } ],
   "goals": [ { "title": "", "steps": ["", ""] } ],
   "lifeWheel": [ { "area": "Health", "score": 5 } ],
-  "quit": [ { "name": "", "since": "2027-01-01" } ],
-  "projects": [ { "name": "", "progress": 0 } ],
-  "book": { "title": "", "totalPages": 0 }
+  "checks": [ "" ],
+  "projects": [ { "name": "", "tools": ["claude"], "status": "building", "kind": "app", "progress": 0, "nextStep": "", "parent": "" } ],
+  "instagram": [ { "name": "", "tools": ["claude"] } ],
+  "watching": [ { "title": "", "type": "series", "where": "", "season": 1, "episode": 0 } ]
 }
 ```
 
 Rules for the code:
 - Output valid JSON only inside the code block, with no comments.
 - "theme" is one of: auto, aurora, lagoon, orchid, glacier, sunset, daylight.
-- In "cards", list only the cards I want hidden, with the value false. Card keys: brain, plan, top3, list, water, sleep, move, habits, reading, checkin, oneline, quit, coding, badminton.
+- In "cards", list only the cards I want hidden, with the value false. Card keys: brain, plan, top3, list, checks, water, sleep, move, habits, checkin, coding, insta, watching, ailearn, badminton, oneline.
+- "tools" uses: claude, antigravity, chatgpt, other. "status" is one of: live, building, paused, minor. "kind" is one of: app, content, data, plan. "parent" is the name of another project in the list, or leave it out.
 - "lifeWheel" has 8 entries with scores from 1 to 10.
 - Check the JSON before you give it to me.

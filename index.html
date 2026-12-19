@@ -197,6 +197,30 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 .enter .card{animation:rise .6s var(--ease) both;animation-delay:calc(var(--i,0) * 40ms)}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line2);background:var(--field);color:var(--text);border-radius:20px;padding:5px 12px;font-size:13px;font-weight:600;cursor:pointer;transition:background .2s,box-shadow .25s}
+.chip.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--on);border-color:transparent;box-shadow:0 0 14px -3px var(--glow)}
+.chip.on .muted{color:inherit;opacity:.75}
+.tag.tool-claude{color:#f59e5b;border-color:color-mix(in srgb,#f59e5b 45%,transparent)}
+.tag.tool-antigravity{color:#60a5fa;border-color:color-mix(in srgb,#60a5fa 45%,transparent)}
+.tag.tool-chatgpt{color:#34d399;border-color:color-mix(in srgb,#34d399 45%,transparent)}
+.prow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.prow .bar{height:6px}
+.pcol{align-self:start}
+.pcard{background:var(--field);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;transition:border-color .2s,box-shadow .25s}
+.pcard:hover{border-color:var(--line2);box-shadow:0 8px 24px -14px var(--glow)}
+.pcard.ext{border-color:color-mix(in srgb,var(--accent2) 45%,transparent)}
+.pname{font-weight:750;font-size:15px}
+.pcard .bar{height:7px}
+.nextstep{margin-top:8px;font-size:13px;padding:7px 10px}
+.mini{margin-top:8px}.mini .vbars{height:34px;gap:3px}.mini .vbars .b{border-radius:4px}.mini .vbars .b i{border-radius:4px}.mini .vlabels{font-size:9.5px}
+.pedit{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);display:grid;gap:6px}
+details.minor{margin-top:10px}details.minor summary{cursor:pointer;color:var(--muted);font-size:13px;padding:4px 0}
+.igrow{padding:10px 0;border-bottom:1px dashed var(--line)}.igrow:last-child{border-bottom:0}
+.wrow{display:flex;align-items:center;gap:6px;padding:9px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}
+.ep{font:700 20px/1.2 var(--mono);margin-top:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.check.late .txt{color:#f87171}.late-tag{color:#f87171;border-color:color-mix(in srgb,#f87171 50%,transparent)}
+.stars{display:inline-flex;gap:2px}.stars button{border:0;background:none;cursor:pointer;font-size:15px;padding:0 1px;color:var(--line2)}.stars button.on{color:var(--accent);text-shadow:0 0 8px var(--glow)}
 </style>
 </head>
 <body>
@@ -211,19 +235,20 @@ details summary{cursor:pointer;color:var(--muted);font-size:13px}
 <main id="main"></main>
 <div class="toast" id="toast"></div>
 <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+<input type="file" id="feedFile" accept="application/json,.json" hidden>
 
 <script>
 "use strict";
 /* ---------- constants ---------- */
 const KEY = "lifeTracker.v1";
-const VERSION = 1;
+const VERSION = 2;
 const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const DOW_FULL = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const DAYNAMES = {sun:0,sunday:0,mon:1,monday:1,tue:2,tues:2,tuesday:2,wed:3,weds:3,wednesday:3,thu:4,thur:4,thurs:4,thursday:4,fri:5,friday:5,sat:6,saturday:6};
 const MONTHS = {jan:0,january:0,feb:1,february:1,mar:2,march:2,apr:3,april:3,may:4,jun:5,june:5,jul:6,july:6,aug:7,august:7,sep:8,sept:8,september:8,oct:9,october:9,nov:10,november:10,dec:11,december:11};
 const AREAS = ["Health","Career","Money","Family","Friends","Learning","Fun","Inner peace"];
-const CARDS = {brain:"Brain dump",plan:"Today's plan",top3:"Top 3",list:"To-do list",water:"Water",sleep:"Sleep",move:"Move",habits:"Habits",reading:"Reading",checkin:"Check-in",oneline:"One line a day",quit:"Quit streaks",coding:"Coding work",badminton:"Badminton"};
+const CARDS = {brain:"Brain dump",plan:"Today's plan",top3:"Top 3",list:"To-do list",checks:"Daily checks",water:"Water",sleep:"Sleep",move:"Move",habits:"Habits",checkin:"Check-in",coding:"Projects today",insta:"Instagram",watching:"Watching",ailearn:"AI learning",badminton:"Badminton",oneline:"One line a day"};
 const THEMES = {aurora:"Aurora",lagoon:"Lagoon",orchid:"Orchid",glacier:"Glacier",sunset:"Sunset",daylight:"Daylight"};
 const OLD_THEME = {paper:"daylight",sand:"daylight",mint:"daylight",midnight:"aurora",forest:"lagoon",plum:"orchid"};
 const THEME_SW = {aurora:["#070b14","#22d3ee","#8b5cf6"],lagoon:["#05110d","#34d399","#14b8a6"],orchid:["#10071a","#f472b6","#a855f7"],glacier:["#060b18","#60a5fa","#38bdf8"],sunset:["#0f0a0d","#fbbf24","#fb7185"],daylight:["#eef2f7","#0891b2","#7c3aed"]};
@@ -249,6 +274,27 @@ const num = (v,def=0) => { const n = parseFloat(v); return isFinite(n) ? n : def
 const hrs = m => { const h = m/60; return (Math.round(h*10)/10)+" h"; };
 function toast(msg, label, fn){ const t = document.getElementById("toast"); t.innerHTML = "<span>"+esc(msg)+"</span>"+(label?'<button class="tbtn">'+esc(label)+'</button>':""); if(label) t.querySelector(".tbtn").onclick = () => { t.classList.remove("show"); fn(); }; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove("show"), label?6000:2600); }
 
+const TOOLS = {claude:"Claude", antigravity:"Antigravity", chatgpt:"ChatGPT", other:"Other"};
+const PSTATUS = {live:"Live", building:"Building", paused:"Paused", minor:"Minor"};
+const PKIND = {app:"App", content:"Content", data:"Data", plan:"Plan"};
+const AIKIND = ["Video","Article","Tool","Course","Other"];
+const FEED_FORMAT = "lifetracker.projects";
+function toolList(v){ const a = Array.isArray(v) ? v : (v ? String(v).split(/[,+/&]| and /i) : []); const out = []; a.forEach(x => { const k = String(x).trim().toLowerCase().replace(/\s+/g,""); const key = k.startsWith("claude") ? "claude" : k.startsWith("anti") ? "antigravity" : (k.startsWith("chatgpt")||k.startsWith("gpt")||k.startsWith("openai")) ? "chatgpt" : k ? "other" : null; if(key && !out.includes(key)) out.push(key); }); return out.length ? out : ["other"]; }
+function statusOf(v){ const k = String(v||"").trim().toLowerCase(); if(PSTATUS[k]) return k; if(/live|deploy|launch/.test(k)) return "live"; if(/pause|hold|stop/.test(k)) return "paused"; if(/minor|one.?off|small/.test(k)) return "minor"; return "building"; }
+function normProject(p){
+  p = Object.assign({}, p);
+  p.id = p.id || uid(); p.name = String(p.name||"Untitled").slice(0,80);
+  p.tools = toolList(p.tools && p.tools.length ? p.tools : p.tool);
+  p.status = p.status ? statusOf(p.status) : (p.archived ? "paused" : "building");
+  p.kind = PKIND[p.kind] ? p.kind : "app";
+  p.progress = clamp(Math.round(num(p.progress,0)), 0, 100);
+  p.nextStep = String(p.nextStep||"").slice(0,160);
+  p.parent = p.parent || null;
+  p.links = Object.assign({live:"", repo:""}, p.links || {});
+  p.updatedAt = p.updatedAt || null;
+  delete p.tool; return p;
+}
+
 /* ---------- state ---------- */
 function defaults(){
   const cards = {}; Object.keys(CARDS).forEach(k => cards[k] = true);
@@ -258,7 +304,8 @@ function defaults(){
     days:{}, repeats:[], habits:[], list:[], quitStreaks:[],
     lifeWheel: AREAS.map(a => ({area:a, score:5})),
     goals:[], book:{title:"", totalPages:0, pagesRead:0}, notes:[],
-    projects:[], codingLog:[], badminton:[]
+    projects:[], codingLog:[], badminton:[],
+    insta:{accounts:[], posts:[], followers:[]}, watching:[], aiLog:[], checks:[]
   };
 }
 function migrate(s){
@@ -269,7 +316,9 @@ function migrate(s){
   out.settings.targets = Object.assign({}, d.settings.targets, (s.settings||{}).targets || {});
   out.settings.cards = Object.assign({}, d.settings.cards, (s.settings||{}).cards || {});
   out.book = Object.assign({}, d.book, s.book || {});
-  ["repeats","habits","list","quitStreaks","goals","notes","projects","codingLog","badminton"].forEach(k => { if(!Array.isArray(out[k])) out[k] = []; });
+  ["repeats","habits","list","quitStreaks","goals","notes","projects","codingLog","badminton","watching","aiLog","checks"].forEach(k => { if(!Array.isArray(out[k])) out[k] = []; });
+  out.insta = Object.assign({accounts:[], posts:[], followers:[]}, s.insta || {}); ["accounts","posts","followers"].forEach(k => { if(!Array.isArray(out.insta[k])) out.insta[k] = []; });
+  out.projects = out.projects.filter(p => p && typeof p === "object").map(normProject);
   if(!Array.isArray(out.lifeWheel) || !out.lifeWheel.length) out.lifeWheel = d.lifeWheel;
   if(!out.days || typeof out.days !== "object") out.days = {};
   if(OLD_THEME[out.settings.theme]) out.settings.theme = OLD_THEME[out.settings.theme];
@@ -283,7 +332,7 @@ function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){
 
 const UI = { tab: localStorage.getItem(KEY+".tab") || "today", weekOffset:0, lastSort:null, noteQ:"", restore:null, setup:null, erase:false, prev:{}, prevNum:{}, flashSel:null, enter:true };
 
-const EMPTY_DAY = () => ({tasks:[], top3:[{text:"",done:false},{text:"",done:false},{text:"",done:false}], water:0, sleep:null, move:0, pages:0, mood:null, energy:null, oneLine:"", habitsDone:[], repeatDone:[]});
+const EMPTY_DAY = () => ({tasks:[], top3:[{text:"",done:false},{text:"",done:false},{text:"",done:false}], water:0, sleep:null, move:0, pages:0, mood:null, energy:null, oneLine:"", habitsDone:[], repeatDone:[], checksDone:[]});
 function peek(k){ const d = S.days[k]; return d ? Object.assign(EMPTY_DAY(), d) : EMPTY_DAY(); }
 function day(k){ S.days[k] = Object.assign(EMPTY_DAY(), S.days[k] || {}); return S.days[k]; }
 
@@ -308,7 +357,7 @@ function dayScore(k){
   const T = S.settings.targets;
   if(d && d.water) parts.push(Math.min(1, d.water / (T.water||8)));
   if(d && d.move) parts.push(Math.min(1, d.move / (T.move||30)));
-  if(d && d.pages) parts.push(Math.min(1, d.pages / (T.pages||20)));
+  if(d && S.checks.length && (d.checksDone||[]).length) parts.push(d.checksDone.filter(id=>S.checks.some(c=>c.id===id)).length / S.checks.length);
   if(codingMinutes(k) || badMinutes(k)) parts.push(1);
   if(!parts.length) return 0;
   return parts.reduce((a,b)=>a+b,0) / parts.length;
@@ -473,9 +522,16 @@ const ICONS = {
   note:'<path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 13h8M8 17h5"/>',
   me:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   backup:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
-  look:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z"/>'
+  look:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z"/>',
+  insta:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/>',
+  tv:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 21h8M9 2l3 4 3-4"/>',
+  ai:'<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4M10 10h4v4h-4z"/>',
+  checks:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12l2 2 4-4"/>',
+  feed:'<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 2v5h-5M6 22v-5h5"/>',
+  live:'<circle cx="12" cy="12" r="3"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/>',
+  pause:'<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>'
 };
-const ICON_FOR = [["Brain dump","brain"],["Top 3","top3"],["Today's plan","plan"],["To-do","list"],["Water","water"],["Sleep","sleep"],["Move","move"],["Habits","habits"],["Reading","reading"],["Check-in","checkin"],["Coding work","coding"],["Coding projects","projects"],["Projects","projects"],["Badminton","badminton"],["One line","oneline"],["Quit","quit"],["Word","word"],["Life wheel","wheel"],["Rate","rate"],["Goals","goals"],["New note","note"],["Notes","note"],["You","me"],["Daily targets","goals"],["Look","look"],["Cards","plan"],["Repeating","habits"],["Load setup","brain"],["Backup","backup"]];
+const ICON_FOR = [["Instagram","insta"],["Watching","tv"],["Watched","tv"],["AI learning","ai"],["Daily checks","checks"],["Project feed","feed"],["Log work","coding"],["Add project","projects"],["Minor work","coding"],["Live","live"],["Building","coding"],["Paused","pause"],["Projects today","coding"],["Brain dump","brain"],["Top 3","top3"],["Today's plan","plan"],["To-do","list"],["Water","water"],["Sleep","sleep"],["Move","move"],["Habits","habits"],["Reading","reading"],["Check-in","checkin"],["Coding work","coding"],["Coding projects","projects"],["Projects","projects"],["Badminton","badminton"],["One line","oneline"],["Quit","quit"],["Word","word"],["Life wheel","wheel"],["Rate","rate"],["Goals","goals"],["New note","note"],["Notes","note"],["You","me"],["Daily targets","goals"],["Look","look"],["Cards","plan"],["Repeating","habits"],["Load setup","brain"],["Backup","backup"]];
 function iconFor(title){ const f = ICON_FOR.find(([p]) => title.startsWith(p)); if(f) return f[1]; if(/in days$/.test(title)) return "year"; return "sun"; }
 function svgIcon(k){ return `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]||ICONS.sun}</svg>`; }
 function ring(pct, size, stroke, label, sub, key, cu){
@@ -511,7 +567,7 @@ function vbars(vals, max, labels, key, target){
   return `<div class="vbars">${vals.map((v,i)=>{ const p = max ? Math.min(100, v/max*100) : 0; const from = tw(key+":"+i, p); return `<div class="b ${i===vals.length-1?"last":""}" title="${esc(String(v))}"><i style="height:${from}%" data-tw="height" data-to="${p}%"></i></div>`; }).join("")}${target && max ? `<div class="tl" style="bottom:${Math.min(100,target/max*100)}%"></div>` : ""}</div><div class="vlabels">${labels.map(l=>`<span>${esc(l)}</span>`).join("")}</div>`;
 }
 /* ---------- render: shell ---------- */
-const TABS = [["today","Today"],["week","Week"],["year","2027"],["notes","Notes"],["me","Me"]];
+const TABS = [["today","Today"],["week","Week"],["projects","Projects"],["year","2027"],["notes","Notes"],["me","Me"]];
 function applyTheme(){
   let t = S.settings.theme;
   if(t === "auto" || !THEMES[t]) t = matchMedia("(prefers-color-scheme: dark)").matches ? "aurora" : "daylight";
@@ -525,7 +581,7 @@ function render(){
   const n = new Date();
   document.getElementById("clock").textContent = fmtDate(n)+" · "+fmtTime(pad(n.getHours())+":"+pad(n.getMinutes()));
   const m = document.getElementById("main");
-  m.innerHTML = ({today:renderToday, week:renderWeek, year:renderYear, notes:renderNotes, me:renderMe}[UI.tab] || renderToday)();
+  m.innerHTML = ({today:renderToday, week:renderWeek, projects:renderProjects, year:renderYear, notes:renderNotes, me:renderMe}[UI.tab] || renderToday)();
   m.querySelectorAll("h2.ct > .dot").forEach(dt => { const title = (dt.parentNode.firstChild === dt ? dt.nextSibling : null); const txt = title ? title.textContent.trim() : dt.parentNode.textContent.trim(); const s = document.createElement("span"); s.className = "ico"; s.innerHTML = svgIcon(iconFor(txt)); dt.replaceWith(s); });
   if(UI.enter){ m.classList.add("enter"); m.querySelectorAll(".card").forEach((c,i) => c.style.setProperty("--i", Math.min(i,14))); UI.enter = false; }
   else m.classList.remove("enter");
@@ -573,6 +629,7 @@ function renderToday(){
       <div class="row" style="margin-top:10px"><input type="text" name="newlist" placeholder="Add to the list" data-enter="list-add"><button class="btn" data-act="list-add">Add</button></div>
       ${done.length?`<div style="margin-top:8px"><button class="btn sm ghost" data-act="list-clear">Clear ${done.length} done</button></div>`:""}`);
   }
+  if(C.checks) out += renderChecksCard(k, d);
   if(C.water){
     const tw_ = T.water||8, n = d.water, wp = Math.min(1, n/tw_), wfrom = tw("water", wp);
     out += card("c3","Water", n>=tw_?`<span class="good">goal reached</span>`:n+" of "+tw_+" glasses", `<div class="water"><button class="vessel" data-act="water-add" aria-label="Add a glass of water"><div class="liquid ${n?"":"empty"}" style="height:${(wfrom*100).toFixed(1)}%" data-tw="height" data-to="${(wp*100).toFixed(1)}%"><i style="left:24%;animation-delay:.2s"></i><i style="left:52%;animation-delay:1.2s"></i><i style="left:74%;animation-delay:2s"></i></div></button>
@@ -600,13 +657,6 @@ function renderToday(){
     }).join("") : `<div class="empty">No habits yet. Add them in Me.</div>`;
     out += card("c6","Habits",due.filter(h=>d.habitsDone.includes(h.id)).length+" of "+due.length+" today",rows);
   }
-  if(C.reading){
-    const b = S.book, tp = T.pages||20;
-    out += card("c6","Reading",d.pages+" / "+tp+" pages today",`<div class="row"><input type="text" data-ch="book-title" value="${esc(b.title)}" placeholder="Book you're reading"><input type="number" min="0" data-ch="book-total" value="${b.totalPages||""}" placeholder="Pages" aria-label="Total pages"></div>
-      <div class="bar" style="margin-top:10px"><i style="width:${Math.min(100,d.pages/tp*100)}%"></i></div>
-      <div class="row" style="margin-top:10px"><button class="btn sm" data-act="pages-add" data-n="-5">−5</button><button class="btn sm" data-act="pages-add" data-n="1">+1</button><button class="btn sm" data-act="pages-add" data-n="5">+5</button><button class="btn sm pri" data-act="pages-add" data-n="10">+10</button><span class="grow"></span>
-      <span class="tiny muted">${b.totalPages?Math.min(b.pagesRead,b.totalPages)+" / "+b.totalPages+" of book":b.pagesRead+" pages read"}</span></div>`);
-  }
   if(C.checkin){
     const sig = n => `<svg viewBox="0 0 20 14" width="20" height="14" aria-hidden="true">${[0,1,2,3,4].map(j=>`<rect x="${j*4}" y="${12-(j+1)*2.4}" width="3" height="${(j+1)*2.4}" rx="1" style="fill:currentColor;opacity:${j<n?1:.25}"/>`).join("")}</svg>`;
     const seg = (act, val, labels) => `<div class="seg">${labels.map((l,i)=>`<button class="${val===i+1?"on":""}" data-act="${act}" data-n="${i+1}">${sig(i+1)}<span>${l}</span></button>`).join("")}</div>`;
@@ -614,12 +664,12 @@ function renderToday(){
       <div class="small muted" style="margin:10px 0 4px">Energy</div>${seg("energy-set",d.energy,["Empty","Low","Steady","High","Full"])}`);
   }
   if(C.coding) out += renderCodingCard(k);
+  if(C.insta) out += renderInstaCard(k);
+  if(C.watching) out += renderWatchingCard();
+  if(C.ailearn) out += renderAiCard(k);
   if(C.badminton) out += renderBadmintonCard(k);
   if(C.oneline) out += card("c6","One line a day","",`<input type="text" data-ch="oneline" value="${esc(d.oneLine)}" placeholder="One sentence about today">
       ${(()=>{ const prev = Object.keys(S.days).filter(x=>x<k && S.days[x].oneLine).sort().slice(-3).reverse(); return prev.length?`<div style="margin-top:10px" class="small">${prev.map(x=>`<div class="muted" style="padding:2px 0"><b style="color:var(--text);font-weight:600">${fmtDate(parseKey(x))}</b> · ${esc(S.days[x].oneLine)}</div>`).join("")}</div>`:""; })()}`);
-  if(C.quit) out += card("c6","Quit streaks","days since you stopped",`${S.quitStreaks.length?"":`<div class="empty">Nothing tracked. Add something you're giving up.</div>`}
-      <div class="stats">${S.quitStreaks.map(q=>`<div class="stat"><div class="row"><span class="tiny muted grow">${esc(q.name)}</span><button class="x" data-act="quit-del" data-id="${q.id}" aria-label="Delete">×</button></div><b>${Math.max(0,dayDiff(parseKey(q.since),t0))} days</b><button class="btn sm ghost" data-act="quit-reset" data-id="${q.id}">Restart today</button></div>`).join("")}</div>
-      <div class="row" style="margin-top:10px"><input type="text" name="quitname" placeholder="e.g. Sugar" data-enter="quit-add"><input type="date" name="quitsince" value="${k}" style="width:150px" aria-label="Since"><button class="btn" data-act="quit-add">Add</button></div>`);
   out += `</div>`;
   return out;
 }
@@ -627,27 +677,70 @@ function planRow(i){
   return `<div class="check ${i.done?"done":""}"><button class="tick ${i.done?"on":""}" data-act="item-toggle" data-id="${i.id}" data-kind="${i.kind}" data-date="${i.date}" aria-label="Mark done"></button><span class="time">${i.time?fmtTime(i.time):""}</span><span class="txt grow">${esc(i.text)}</span>${i.kind==="repeat"?`<span class="tag">repeats</span>`:`<button class="x" data-act="task-del" data-id="${i.id}" data-date="${i.date}" aria-label="Delete">×</button>`}</div>`;
 }
 function weekKeys(offsetWeeks){ const s = startOfWeek(addDays(today0(), 7*(offsetWeeks||0))); return Array.from({length:7},(_,i)=>keyOf(addDays(s,i))); }
+function streakFrom(has){ let n = 0, d = today0(); if(!has(keyOf(d))) d = addDays(d,-1); while(n < 2000 && has(keyOf(d))){ n++; d = addDays(d,-1); } return n; }
+function spark(vals, w, h){ if(vals.length < 2) return ""; const mx = Math.max(...vals), mn = Math.min(...vals), r = (mx-mn)||1; const pts = vals.map((v,i)=>`${(i/(vals.length-1)*w).toFixed(1)},${(h-2-(v-mn)/r*(h-4)).toFixed(1)}`).join(" "); return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true" style="overflow:visible"><polyline points="${pts}" fill="none" style="stroke:var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`; }
+function toolTags(p){ return (p.tools||[]).map(t=>`<span class="tag tool-${t}">${TOOLS[t]||t}</span>`).join(""); }
+function projMinutes(id, pred){ return S.codingLog.filter(e => e.projectId === id && (!pred || pred(e))).reduce((a,e)=>a+e.minutes,0); }
+function lastTouched(id){ return S.codingLog.filter(e=>e.projectId===id).map(e=>e.date).sort().pop() || null; }
+function logWork(pid, minutes, note, delta){
+  const p = byId(S.projects, pid); if(!p) return false;
+  const e = {date:todayKey(), projectId:pid, minutes:Math.round(minutes), note:note||""}; if(delta) e.progressDelta = delta;
+  S.codingLog.push(e);
+  if(delta){ p.progress = clamp((p.progress||0) + delta, 0, 100); }
+  p.updatedAt = new Date().toISOString();
+  UI.lastProj = pid; return true;
+}
 function renderCodingCard(k){
-  const active = S.projects.filter(p=>!p.archived);
-  const todayE = S.codingLog.map((e,i)=>({...e,i})).filter(e=>e.date===k);
-  const todayMin = todayE.reduce((a,e)=>a+e.minutes,0);
-  const allMin = S.codingLog.reduce((a,e)=>a+e.minutes,0);
+  const todayMin = codingMinutes(k), allMin = S.codingLog.reduce((a,e)=>a+e.minutes,0);
   const wk = weekKeys(0), wkMin = S.codingLog.filter(e=>wk.includes(e.date)).reduce((a,e)=>a+e.minutes,0);
-  let streak = 0, dd = today0(); if(!codingMinutes(keyOf(dd))) dd = addDays(dd,-1);
-  while(codingMinutes(keyOf(dd)) > 0 && streak < 999){ streak++; dd = addDays(dd,-1); }
-  const pname = id => (S.projects.find(p=>p.id===id)||{name:"(deleted project)"}).name;
-  let body = `<div class="stats"><div class="stat"><span class="tiny muted">Today</span><b>${hrs(todayMin)}</b></div><div class="stat"><span class="tiny muted">This week</span><b>${hrs(wkMin)}</b></div><div class="stat"><span class="tiny muted">All time</span><b>${hrs(allMin)}</b></div><div class="stat"><span class="tiny muted">Streak</span><b>${streak} d</b></div></div>`;
-  if(!active.length){
-    body += `<div class="row" style="margin-top:12px"><input type="text" name="newproject" placeholder="Name your first project" data-enter="project-add"><button class="btn pri" data-act="project-add">Add project</button></div>`;
-  } else {
-    body += `<div class="row wrap" style="margin-top:12px"><select name="cproj" style="width:auto;flex:1;min-width:130px" aria-label="Project">${active.map(p=>`<option value="${p.id}" ${UI.lastProj===p.id?"selected":""}>${esc(p.name)}</option>`).join("")}</select><input type="number" name="cmin" min="5" step="5" value="60" aria-label="Minutes" style="width:80px"><span class="small muted">min</span></div>
-      <div class="row" style="margin-top:8px"><input type="text" name="cnote" placeholder="What improved today?" data-enter="code-log"><button class="btn pri" data-act="code-log">Log</button></div>`;
-    if(todayE.length) body += `<div style="margin-top:8px">${todayE.map(e=>`<div class="check"><span class="time">${e.minutes} min</span><span class="grow"><b style="font-weight:600">${esc(pname(e.projectId))}</b>${e.note?` <span class="muted">· ${esc(e.note)}</span>`:""}</span><button class="x" data-act="code-del" data-i="${e.i}" aria-label="Delete">×</button></div>`).join("")}</div>`;
-    body += `<div class="group">Projects</div>` + active.map(p=>{ const pm = S.codingLog.filter(e=>e.projectId===p.id).reduce((a,e)=>a+e.minutes,0); const tm = S.codingLog.filter(e=>e.projectId===p.id && e.date===k).reduce((a,e)=>a+e.minutes,0);
-      return `<div style="padding:6px 0"><div class="row small"><b class="grow" style="font-weight:600">${esc(p.name)}</b><span class="muted">${tm?"+"+tm+" min today · ":""}${hrs(pm)} total</span></div>
-        <div class="row"><input type="range" min="0" max="100" step="5" value="${p.progress||0}" data-ch="project-progress" data-id="${p.id}" aria-label="Progress of ${esc(p.name)}"><span class="tiny" style="min-width:36px;text-align:right">${p.progress||0}%</span></div></div>`; }).join("");
-  }
-  return card("c6","Coding work",S.projects.length?active.length+" active projects":"",body);
+  const streak = streakFrom(kk => codingMinutes(kk) > 0);
+  const act = S.projects.filter(p => p.status !== "minor" && p.status !== "paused");
+  const recent = act.slice().sort((a,b) => ((lastTouched(b.id)||"")+(b.updatedAt||"")) > ((lastTouched(a.id)||"")+(a.updatedAt||"")) ? 1 : -1).slice(0,3);
+  let body = `<div class="stats"><div class="stat"><span class="tiny muted">Today</span><b data-cu="ptoday" data-dec="1" data-to="${Math.round(todayMin/6)/10}" data-suf=" h">${hrs(todayMin)}</b></div><div class="stat"><span class="tiny muted">This week</span><b>${hrs(wkMin)}</b></div><div class="stat"><span class="tiny muted">All time</span><b>${hrs(allMin)}</b></div><div class="stat"><span class="tiny muted">Streak</span><b>${streak} d</b></div></div>`;
+  if(!S.projects.length) body += `<div class="empty" style="margin-top:10px">No projects yet. Add them on the Projects tab.</div>`;
+  else body += recent.map(p => { const tm = projMinutes(p.id, e=>e.date===k); return `<div class="prow"><div class="grow"><div class="row small"><b style="font-weight:650">${esc(p.name)}</b>${toolTags(p)}</div><div class="row"><div class="bar grow"><i style="width:${p.progress}%"></i></div><span class="tiny muted">${p.progress}%</span></div>${tm?`<div class="tiny good">+${tm} min today</div>`:""}</div><button class="btn sm pri" data-act="plog-quick" data-id="${p.id}" data-n="30">+30 min</button></div>`; }).join("");
+  body += `<div class="row" style="margin-top:10px"><span class="grow"></span><button class="btn sm" data-act="tab" data-tab="projects">Open Projects</button></div>`;
+  return card("c6","Projects today", S.projects.length ? S.projects.filter(p=>p.status==="live").length+" live · "+S.projects.filter(p=>p.status==="building").length+" building" : "", body);
+}
+function renderInstaCard(k){
+  const A_ = S.insta.accounts;
+  if(!A_.length) return card("c6","Instagram","",`<div class="empty">No accounts yet. Add them in Me.</div>`);
+  const wk = weekKeys(0), t0 = today0();
+  const rows = A_.map(a => {
+    const dates = new Set(S.insta.posts.filter(p=>p.accountId===a.id).map(p=>p.date)), on = dates.has(k);
+    const st = streakFrom(kk => dates.has(kk)), wn = wk.filter(x=>dates.has(x)).length;
+    const dots = Array.from({length:7},(_,i)=>{ const kk = keyOf(addDays(t0,i-6)); return `<i class="${dates.has(kk)?"d":kk===k?"":"m"}" title="${fmtDate(parseKey(kk))}"></i>`; }).join("");
+    const fl = S.insta.followers.filter(f=>f.accountId===a.id).sort((x,y)=>x.date<y.date?-1:1), lastF = fl[fl.length-1];
+    return `<div class="igrow"><div class="row"><b class="grow" style="font-weight:700">${esc(a.name)}</b>${toolTags(a)}</div>
+      <div class="row" style="margin-top:8px"><button class="btn ${on?"pri":""}" data-act="ig-post" data-id="${a.id}">${on?"Posted today":"Mark posted"}</button><span class="dots">${dots}</span><span class="grow"></span><span class="tiny muted" style="text-align:right">${st} d streak<br>${wn} this week</span></div>
+      <div class="row" style="margin-top:8px"><input type="number" min="0" data-ch="ig-followers" data-id="${a.id}" placeholder="Followers" value="${lastF&&lastF.date===k?lastF.n:""}" style="width:120px" aria-label="Followers for ${esc(a.name)}"><span class="tiny muted grow">${lastF?Number(lastF.n).toLocaleString()+" on "+fmtDate(parseKey(lastF.date)):"Type followers once a week"}</span>${spark(fl.slice(-8).map(f=>+f.n), 70, 24)}</div></div>`;
+  }).join("");
+  return card("c6","Instagram", A_.length+" account"+(A_.length>1?"s":""), rows);
+}
+function renderWatchingCard(){
+  const list = S.watching.filter(w=>w.status==="watching");
+  let body = list.length ? list.map(w => `<div class="wrow"><div class="grow"><div class="row small"><b style="font-weight:650">${esc(w.title)}</b><span class="tag">${w.type==="movie"?"Movie":"Series"}</span>${w.where?`<span class="tag">${esc(w.where)}</span>`:""}</div>${w.type==="movie"?"":`<div class="ep">S${w.season} · E<span data-cu="ep-${w.id}" data-to="${w.episode}">${w.episode}</span></div>`}</div>
+    ${w.type==="movie"?`<button class="btn sm pri" data-act="w-done" data-id="${w.id}">Watched</button>`:`<button class="btn sm pri" data-act="w-ep" data-id="${w.id}">+1 episode</button><button class="btn sm ghost" data-act="w-season" data-id="${w.id}" title="Start next season">Next season</button><button class="btn sm ghost" data-act="w-done" data-id="${w.id}">Finished</button>`}<button class="x" data-act="w-drop" data-id="${w.id}" aria-label="Drop ${esc(w.title)}">×</button></div>`).join("") : `<div class="empty">Nothing on the go. Add what you're watching.</div>`;
+  body += `<div class="row wrap" style="margin-top:10px"><input type="text" name="wtitle" placeholder="Series or movie" data-enter="w-add" style="flex:2;min-width:140px"><select name="wtype" style="width:auto" aria-label="Type"><option value="series">Series</option><option value="movie">Movie</option></select><input type="text" name="wwhere" placeholder="Where" style="flex:1;min-width:80px" data-enter="w-add"><button class="btn" data-act="w-add">Add</button></div>`;
+  const fin = S.watching.filter(w=>w.status==="finished").length;
+  return card("c6","Watching", list.length+" on the go"+(fin?" · "+fin+" finished":""), body);
+}
+function renderAiCard(k){
+  const dates = new Set(S.aiLog.map(e=>e.date)), wk = weekKeys(0);
+  const st = streakFrom(kk => dates.has(kk)), wn = S.aiLog.filter(e=>wk.includes(e.date)).length;
+  const todayE = S.aiLog.filter(e=>e.date===k);
+  const projOpts = S.projects.filter(p=>p.status!=="minor").map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
+  let body = `<div class="stats"><div class="stat"><span class="tiny muted">Streak</span><b>${st} d</b></div><div class="stat"><span class="tiny muted">This week</span><b>${wn}</b></div><div class="stat"><span class="tiny muted">All time</span><b>${S.aiLog.length}</b></div></div>
+    <div class="row wrap" style="margin-top:12px"><input type="text" name="aiwhat" placeholder="What you watched, read or tried" data-enter="ai-log" style="flex:2;min-width:160px"><select name="aikind" style="width:auto" aria-label="Kind">${AIKIND.map(x=>`<option>${x}</option>`).join("")}</select></div>
+    <div class="row wrap" style="margin-top:8px"><input type="text" name="aisrc" placeholder="Source" style="flex:1;min-width:100px" data-enter="ai-log"><input type="text" name="aitake" placeholder="One takeaway" style="flex:2;min-width:140px" data-enter="ai-log"></div>
+    <div class="row" style="margin-top:8px">${projOpts?`<select name="aiproj" style="flex:1" aria-label="Linked project"><option value="">No project</option>${projOpts}</select>`:`<span class="grow"></span>`}<button class="btn pri" data-act="ai-log">Log</button></div>`;
+  if(todayE.length) body += `<div style="margin-top:8px">${todayE.map(e=>`<div class="check"><span class="tag">${esc(e.kind)}</span><span class="grow small"><b style="font-weight:600">${esc(e.what)}</b>${e.takeaway?` <span class="muted">· ${esc(e.takeaway)}</span>`:""}</span><button class="x" data-act="ai-del" data-id="${e.id}" aria-label="Delete">×</button></div>`).join("")}</div>`;
+  return card("c6","AI learning", todayE.length ? todayE.length+" today" : "", body);
+}
+function renderChecksCard(k, d){
+  if(!S.checks.length) return card("c6","Daily checks","",`<div class="empty">No checks yet. Add your daily checks in Me.</div>`);
+  const late = new Date().getHours() >= 21, done = S.checks.filter(c=>d.checksDone.includes(c.id)).length;
+  return card("c6","Daily checks", done+" of "+S.checks.length+" done", S.checks.map(c => { const on = d.checksDone.includes(c.id); return `<div class="check ${on?"done":""} ${!on&&late?"late":""}"><button class="tick ${on?"on":""}" data-act="chk-toggle" data-id="${c.id}" aria-label="Mark ${esc(c.name)} done"></button><span class="txt grow">${esc(c.name)}</span>${!on&&late?`<span class="tag late-tag">still open</span>`:""}</div>`; }).join(""));
 }
 function renderBadmintonCard(k){
   const t0 = today0(), wk = weekKeys(0);
@@ -665,6 +758,107 @@ function renderBadmintonCard(k){
   if(todayE.length) body += `<div style="margin-top:8px">${todayE.map(e=>`<div class="check"><span class="time">${e.minutes} min</span><span class="grow muted">${esc(e.note||"Played")}</span><button class="x" data-act="bad-del" data-i="${e.i}" aria-label="Delete">×</button></div>`).join("")}</div>`;
   body += `<div class="small muted" style="margin:12px 0 4px">Games per week, last 8 weeks</div>${vbars(wv, Math.max(3,...wv), weeks.map((ks,i)=>i===7?"now":""), "bad")}`;
   return card("c6","Badminton","",body);
+}
+
+/* ---------- Projects ---------- */
+function pcard(p, k){
+  const days14 = Array.from({length:14},(_,i)=>keyOf(addDays(today0(), i-13)));
+  const vals = days14.map(dk => projMinutes(p.id, e=>e.date===dk));
+  const total = projMinutes(p.id), lt = lastTouched(p.id), ago = lt ? dayDiff(parseKey(lt), today0()) : null, tm = vals[13];
+  const parent = p.parent ? byId(S.projects, p.parent) : null;
+  const editing = UI.pedit === p.id;
+  let h = `<div class="pcard ${p.source==="roshos"?"ext":""}"><div class="row"><b class="grow pname">${esc(p.name)}</b>${p.source==="roshos"?`<span class="tag">from RoshOS</span>`:""}<button class="x" data-act="pedit" data-id="${p.id}" aria-label="Edit ${esc(p.name)}" title="Edit">${editing?"×":"⋯"}</button></div>
+    <div class="row wrap" style="gap:4px;margin-top:4px">${toolTags(p)}<span class="tag">${PKIND[p.kind]}</span>${parent?`<span class="tag">in ${esc(parent.name)}</span>`:""}</div>
+    <div class="row" style="margin-top:10px"><button class="btn sm" data-act="pprog" data-id="${p.id}" data-n="-5" aria-label="Progress down 5">−5</button><div class="bar grow"><i style="width:${p.progress}%"></i></div><button class="btn sm" data-act="pprog" data-id="${p.id}" data-n="5" aria-label="Progress up 5">+5</button><b class="small" style="min-width:38px;text-align:right">${p.progress}%</b></div>
+    <input type="text" class="nextstep" data-ch="pnext" data-id="${p.id}" value="${esc(p.nextStep)}" placeholder="Next step">
+    <div class="mini">${vbars(vals, Math.max(60,...vals), days14.map((dk,i)=>i===13?"today":i===0?"14d":""), "p-"+p.id)}</div>
+    <div class="row small" style="margin-top:6px"><span class="muted grow">${hrs(total)} total${tm?` · <span class="good">+${tm} min today</span>`:""}</span><span class="tiny muted">${ago===null?"not logged yet":ago===0?"touched today":ago+" d ago"}</span></div>
+    <div class="row" style="margin-top:8px"><button class="btn sm pri" data-act="plog-quick" data-id="${p.id}" data-n="30">+30 min</button><button class="btn sm" data-act="plog-quick" data-id="${p.id}" data-n="60">+1 h</button><span class="grow"></span>${p.links.live?`<a class="btn sm ghost" href="${esc(safeUrl(p.links.live))}" target="_blank" rel="noopener">Live</a>`:""}${p.links.repo?`<a class="btn sm ghost" href="${esc(safeUrl(p.links.repo))}" target="_blank" rel="noopener">Repo</a>`:""}</div>`;
+  if(editing){
+    h += `<div class="pedit"><label class="tiny muted">Name</label><input type="text" data-ch="pname" data-id="${p.id}" value="${esc(p.name)}">
+      <label class="tiny muted">Tools</label><div class="chips">${Object.entries(TOOLS).map(([t,l])=>`<button class="chip ${p.tools.includes(t)?"on":""}" data-act="ptool" data-id="${p.id}" data-t="${t}">${l}</button>`).join("")}</div>
+      <div class="row"><div class="grow"><label class="tiny muted">Status</label><select data-ch="pstatus" data-id="${p.id}">${Object.entries(PSTATUS).map(([s,l])=>`<option value="${s}" ${p.status===s?"selected":""}>${l}</option>`).join("")}</select></div>
+      <div class="grow"><label class="tiny muted">Kind</label><select data-ch="pkind" data-id="${p.id}">${Object.entries(PKIND).map(([s,l])=>`<option value="${s}" ${p.kind===s?"selected":""}>${l}</option>`).join("")}</select></div></div>
+      <label class="tiny muted">Part of</label><select data-ch="pparent" data-id="${p.id}"><option value="">Nothing</option>${S.projects.filter(x=>x.id!==p.id && x.parent!==p.id).map(x=>`<option value="${x.id}" ${p.parent===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
+      <label class="tiny muted">Live link</label><input type="url" data-ch="plive" data-id="${p.id}" value="${esc(p.links.live)}" placeholder="https://">
+      <label class="tiny muted">Repo link</label><input type="url" data-ch="prepo" data-id="${p.id}" value="${esc(p.links.repo)}" placeholder="https://">
+      <div class="row" style="margin-top:10px">${UI.pdel===p.id?`<span class="small grow">Delete ${esc(p.name)}? Its logged time stays in your totals.</span><button class="btn sm danger" data-act="pdel-2" data-id="${p.id}">Delete</button><button class="btn sm ghost" data-act="pdel-cancel">Keep</button>`:`<span class="grow"></span><button class="btn sm danger" data-act="pdel-1" data-id="${p.id}">Delete project</button>`}</div></div>`;
+  }
+  return h + `</div>`;
+}
+function safeUrl(u){ return /^https?:\/\//i.test(u||"") ? u : "#"; }
+function renderProjects(){
+  const k = todayKey(), f = UI.pf || "all";
+  const shown = S.projects.filter(p => f === "all" || p.tools.includes(f));
+  const todayMin = codingMinutes(k), wk = weekKeys(0), wkMin = S.codingLog.filter(e=>wk.includes(e.date)).reduce((a,e)=>a+e.minutes,0);
+  const count = s => S.projects.filter(p=>p.status===s).length;
+  let out = `<div class="grid">`;
+  out += `<section class="card c12 hero-card"><div class="row wrap" style="gap:18px;align-items:flex-end"><div class="grow"><div class="muted small">All your builds, every tool</div><div class="big">Projects <span class="grad">${S.projects.filter(p=>p.status!=="minor").length}</span></div></div>
+    <div class="stats" style="flex:2;min-width:280px"><div class="stat"><span class="tiny muted">Live</span><b>${count("live")}</b></div><div class="stat"><span class="tiny muted">Building</span><b>${count("building")}</b></div><div class="stat"><span class="tiny muted">Today</span><b>${hrs(todayMin)}</b></div><div class="stat"><span class="tiny muted">This week</span><b>${hrs(wkMin)}</b></div><div class="stat"><span class="tiny muted">Streak</span><b>${streakFrom(kk=>codingMinutes(kk)>0)} d</b></div></div></div>
+    <div class="chips" style="margin-top:14px">${[["all","All"],...Object.entries(TOOLS)].map(([t,l])=>`<button class="chip ${f===t?"on":""}" data-act="pfilter" data-t="${t}">${l} <span class="muted">${t==="all"?S.projects.length:S.projects.filter(p=>p.tools.includes(t)).length}</span></button>`).join("")}</div></section>`;
+  const opts = S.projects.filter(p=>p.status!=="paused").map(p=>`<option value="${p.id}" ${UI.lastProj===p.id?"selected":""}>${esc(p.name)}</option>`).join("");
+  out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Log work</h2>${opts?`<div class="row wrap"><select name="lproj" style="flex:2;min-width:150px" aria-label="Project">${opts}</select><input type="number" name="lmin" min="5" step="5" value="60" style="width:80px" aria-label="Minutes"><span class="small muted">min</span></div>
+    <div class="row" style="margin-top:8px"><input type="text" name="lnote" placeholder="What moved today?" data-enter="plog"><select name="ldelta" style="width:auto" aria-label="Progress change"><option value="0">No % change</option><option value="5">+5%</option><option value="10">+10%</option><option value="20">+20%</option></select><button class="btn pri" data-act="plog">Log</button></div>`:`<div class="empty">Add a project first.</div>`}</section>`;
+  out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Add project</h2><div class="row wrap"><input type="text" name="pnew" placeholder="Project name" data-enter="padd" style="flex:2;min-width:150px"><select name="ptool" style="width:auto" aria-label="Tool">${Object.entries(TOOLS).map(([t,l])=>`<option value="${t}">${l}</option>`).join("")}</select><select name="pstat" style="width:auto" aria-label="Status"><option value="building">Building</option><option value="live">Live</option><option value="paused">Paused</option></select><button class="btn pri" data-act="padd">Add</button></div><div class="tiny muted" style="margin-top:8px">Tap ⋯ on a project to change its tools, kind, links or the project it belongs to.</div></section>`;
+  ["live","building","paused"].forEach(s => {
+    const list = shown.filter(p=>p.status===s);
+    if(!list.length && s==="paused") return;
+    out += `<section class="card c4 pcol"><h2 class="ct"><span class="dot"></span>${PSTATUS[s]}<span class="meta">${list.length}</span></h2>${list.length?list.map(p=>pcard(p,k)).join(""):`<div class="empty">None${f!=="all"?" for "+TOOLS[f]:""}.</div>`}</section>`;
+  });
+  const minor = shown.filter(p=>p.status==="minor");
+  out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Minor work<span class="meta">${minor.length} · ${hrs(minor.reduce((a,p)=>a+projMinutes(p.id),0))}</span></h2>
+    <div class="row wrap"><input type="text" name="mname" placeholder="One-off job" data-enter="minor-add" style="flex:2;min-width:140px"><select name="mtool" style="width:auto" aria-label="Tool">${Object.entries(TOOLS).map(([t,l])=>`<option value="${t}">${l}</option>`).join("")}</select><input type="number" name="mmin" min="0" step="5" value="30" style="width:70px" aria-label="Minutes"><button class="btn" data-act="minor-add">Add</button></div>
+    ${minor.length?`<details class="minor" ${UI.minorOpen?"open":""}><summary data-act="minor-open">Show ${minor.length} minor job${minor.length>1?"s":""}</summary>${minor.map(p=>`<div class="check"><span class="txt grow">${esc(p.name)} ${toolTags(p)}</span><span class="tiny muted">${hrs(projMinutes(p.id))}</span><button class="btn sm" data-act="plog-quick" data-id="${p.id}" data-n="15">+15 min</button><button class="x" data-act="pdel-2" data-id="${p.id}" aria-label="Delete">×</button></div>`).join("")}</details>`:""}</section>`;
+  out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Project feed<span class="meta">for RoshOS</span></h2>
+    <div class="small muted">A project file that RoshOS can read and write. Importing adds new projects and updates changed ones. It never deletes anything.</div>
+    <div class="row wrap" style="margin-top:10px"><button class="btn pri" data-act="feed-export">Export feed</button><button class="btn" data-act="feed-pick">Import feed</button></div>
+    ${UI.feed?(UI.feed.error?`<div class="preview" style="color:#dc2626">${esc(UI.feed.error)}</div>`:`<div class="preview"><b>This feed will:</b><ul>${UI.feed.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul><div class="row" style="margin-top:8px"><button class="btn pri" data-act="feed-apply">Apply</button><button class="btn ghost" data-act="feed-cancel">Cancel</button></div></div>`):""}</section>`;
+  out += `</div>`;
+  return out;
+}
+/* ---------- project feed (RoshOS) ---------- */
+function exportFeed(){
+  const extId = p => p.extId || p.id;
+  return { format:FEED_FORMAT, version:1, source:"lifetracker", generatedAt:new Date().toISOString(),
+    projects: S.projects.map(p => ({ id:extId(p), name:p.name, tools:p.tools, status:p.status, kind:p.kind, progress:p.progress, nextStep:p.nextStep, parent:p.parent?extId(byId(S.projects,p.parent)||{id:p.parent}):null, links:p.links, updatedAt:p.updatedAt })),
+    logs: S.codingLog.map(e => { const p = byId(S.projects, e.projectId); const o = {projectId:p?extId(p):e.projectId, date:e.date, minutes:e.minutes, note:e.note||""}; if(e.progressDelta) o.progressDelta = e.progressDelta; return o; }) };
+}
+function planFeed(o){
+  if(!o || typeof o !== "object" || o.format !== FEED_FORMAT || !Array.isArray(o.projects)) throw new Error("That file isn't a project feed, so nothing was changed.");
+  const lc = x => String(x||"").trim().toLowerCase();
+  const idMap = {}, adds = [], updates = [], rawParents = {};
+  o.projects.forEach(raw => {
+    if(!raw || !raw.name) return;
+    const inc = normProject(Object.assign({}, raw, {id: raw.id ? String(raw.id) : uid()}));
+    const ex = S.projects.find(p => p.id === inc.id || p.extId === inc.id) || S.projects.find(p => lc(p.name) === lc(inc.name));
+    if(ex){ idMap[inc.id] = ex.id;
+      const differs = ["status","kind","progress","nextStep"].some(f => inc[f] !== ex[f]) || inc.tools.join() !== ex.tools.join() || JSON.stringify(inc.links) !== JSON.stringify(ex.links) || (raw.parent ? !ex.parent : !!ex.parent);
+      const newer = !(inc.updatedAt && ex.updatedAt) || inc.updatedAt > ex.updatedAt;
+      if(differs && newer) updates.push({id:ex.id, inc}); }
+    else { const nid = S.projects.some(p=>p.id===inc.id) ? uid() : inc.id; idMap[inc.id] = nid; rawParents[inc.id] = inc.parent; adds.push(Object.assign(inc, {id:nid, extId:inc.id})); }
+  });
+  const have = new Set(S.codingLog.map(e => [e.projectId,e.date,e.minutes,e.note||""].join("|")));
+  const logs = [];
+  (Array.isArray(o.logs) ? o.logs : []).forEach(l => {
+    const pid = idMap[String(l && l.projectId)]; const m = Math.round(num(l && l.minutes, 0));
+    if(!pid || !(m > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(l.date||"")) return;
+    const e = {date:l.date, projectId:pid, minutes:m, note:String(l.note||"").slice(0,200)}; if(l.progressDelta) e.progressDelta = num(l.progressDelta,0);
+    const key = [e.projectId,e.date,e.minutes,e.note].join("|"); if(have.has(key)) return; have.add(key); logs.push(e);
+  });
+  const src = String(o.source||"feed").toLowerCase().slice(0,20);
+  const lines = [];
+  if(adds.length) lines.push("Add "+adds.length+" project"+(adds.length>1?"s":"")+": "+adds.map(p=>p.name).join(", "));
+  if(updates.length) lines.push("Update "+updates.length+" project"+(updates.length>1?"s":"")+": "+updates.map(u=>byId(S.projects,u.id).name).join(", "));
+  if(logs.length) lines.push("Add "+logs.length+" log entr"+(logs.length>1?"ies":"y"));
+  if(!lines.length) throw new Error("This feed has nothing new, so nothing was changed.");
+  return {adds, updates, logs, idMap, rawParents, src, lines};
+}
+function applyFeed(pl){
+  const mapParent = v => v ? (pl.idMap[v] || (S.projects.some(p=>p.id===v) ? v : null)) : null;
+  pl.adds.forEach(p => { p.parent = null; p.source = pl.src; S.projects.push(p); });
+  pl.updates.forEach(u => { const p = byId(S.projects, u.id); if(!p) return; ["tools","status","kind","progress","nextStep","links","updatedAt"].forEach(f => p[f] = u.inc[f]); p.parent = mapParent(u.inc.parent); p.source = pl.src; });
+  pl.adds.forEach(p => { p.parent = mapParent(p.extId && pl.rawParents ? pl.rawParents[p.extId] : null); });
+  S.codingLog.push(...pl.logs);
 }
 
 /* ---------- Week ---------- */
@@ -779,10 +973,12 @@ function renderYear(){
     const wv = weeks.map(ks => log.filter(e=>ks.includes(e.date)).reduce((a,e)=>a+e.minutes,0));
     const mx = Math.max(60,...wv);
     const lastNote = log.filter(e=>e.note).sort((a,b)=>a.date<b.date?-1:1).pop();
-    return `<tr style="${p.archived?"opacity:.55":""}"><td><b style="font-weight:600">${esc(p.name)}</b>${lastNote?`<div class="tiny muted">${esc(lastNote.note)}</div>`:""}</td><td>${hrs(m)}</td><td>${days}</td><td style="min-width:110px"><div class="row"><div class="bar grow"><i style="width:${p.progress||0}%"></i></div><span class="tiny">${p.progress||0}%</span></div></td><td><div class="strip">${wv.map(v=>`<i style="background:${v?`color-mix(in srgb, var(--accent) ${Math.round(25+75*v/mx)}%, var(--surface2))`:"var(--surface2)"}" title="${hrs(v)}"></i>`).join("")}</div></td></tr>`;
+    return `<tr style="${p.status==="paused"?"opacity:.55":""}"><td><b style="font-weight:600">${esc(p.name)}</b> <span class="tag">${PSTATUS[p.status]}</span>${lastNote?`<div class="tiny muted">${esc(lastNote.note)}</div>`:""}</td><td>${toolTags(p)}</td><td>${hrs(m)}</td><td>${days}</td><td style="min-width:110px"><div class="row"><div class="bar grow"><i style="width:${p.progress||0}%"></i></div><span class="tiny">${p.progress||0}%</span></div></td><td><div class="strip">${wv.map(v=>`<i style="background:${v?`color-mix(in srgb, var(--accent) ${Math.round(25+75*v/mx)}%, var(--surface2))`:"var(--surface2)"}" title="${hrs(v)}"></i>`).join("")}</div></td></tr>`;
   }).join("");
-  out += `<section class="card c12"><h2 class="ct"><span class="dot"></span>Projects overview<span class="meta">${hrs(S.codingLog.reduce((a,e)=>a+e.minutes,0))} of coding logged</span></h2>
-    ${S.projects.length?`<div style="overflow-x:auto"><table class="t"><thead><tr><th>Project</th><th>Time</th><th>Days</th><th>Progress</th><th>Last 12 weeks</th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty">Add projects in the Coding work card on Today, or in Me.</div>`}</section>`;
+  out += `<section class="card c12"><h2 class="ct"><span class="dot"></span>Projects overview<span class="meta">${hrs(S.codingLog.reduce((a,e)=>a+e.minutes,0))} logged</span></h2>${S.projects.length?`<div class="stats" style="margin-bottom:12px">${Object.entries(TOOLS).map(([t,l])=>{ const ids = new Set(S.projects.filter(p=>p.tools[0]===t).map(p=>p.id)); return `<div class="stat"><span class="tiny muted">${l}</span><b>${hrs(S.codingLog.filter(e=>ids.has(e.projectId)).reduce((a,e)=>a+e.minutes,0))}</b><span class="tiny muted">${ids.size} projects</span></div>`; }).join("")}</div>`:""}
+    ${S.projects.length?`<div style="overflow-x:auto"><table class="t"><thead><tr><th>Project</th><th>Tools</th><th>Time</th><th>Days</th><th>Progress</th><th>Last 12 weeks</th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty">Add projects on the Projects tab.</div>`}</section>`;
+  const fin = S.watching.filter(w=>w.status==="finished" && (w.finished||"").startsWith(String(yr)));
+  out += `<section class="card c12"><h2 class="ct"><span class="dot"></span>Watched in ${yr}<span class="meta">${fin.length}</span></h2>${fin.length?fin.map(w=>`<div class="check"><span class="txt grow"><b style="font-weight:600">${esc(w.title)}</b> <span class="tag">${w.type==="movie"?"Movie":"Series"}</span></span><span class="tiny muted">${fmtDate(parseKey(w.finished))}</span><span class="stars">${[1,2,3,4,5].map(n=>`<button class="${(w.rating||0)>=n?"on":""}" data-act="w-rate" data-id="${w.id}" data-n="${n}" aria-label="Rate ${n}">★</button>`).join("")}</span><button class="btn sm ghost" data-act="w-back" data-id="${w.id}">Rewatch</button></div>`).join(""):`<div class="empty">Finished series and movies land here.</div>`}</section>`;
   // year in days
   let months = "";
   for(let mo=0; mo<12; mo++){
@@ -808,7 +1004,8 @@ function notesList(){
 }
 function renderNotes(){
   return `<div class="grid"><section class="card c5"><h2 class="ct"><span class="dot"></span>New note</h2><textarea name="note" placeholder="Anything worth keeping" style="min-height:160px"></textarea><div class="row" style="margin-top:8px"><span class="grow"></span><button class="btn pri" data-act="note-add">Save note</button></div></section>
-    <section class="card c7 notes"><h2 class="ct"><span class="dot"></span>Notes<span class="meta">${S.notes.length}</span></h2><input type="text" id="noteSearch" placeholder="Search notes" value="${esc(UI.noteQ)}"><div id="notesList" style="margin-top:6px">${notesList()}</div></section></div>`;
+    <section class="card c7 notes"><h2 class="ct"><span class="dot"></span>Notes<span class="meta">${S.notes.length}</span></h2><input type="text" id="noteSearch" placeholder="Search notes" value="${esc(UI.noteQ)}"><div id="notesList" style="margin-top:6px">${notesList()}</div></section>
+    <section class="card c12"><h2 class="ct"><span class="dot"></span>AI learning log<span class="meta">${S.aiLog.length}</span></h2>${S.aiLog.length?S.aiLog.slice().reverse().map(e=>{ const p = e.projectId?byId(S.projects,e.projectId):null; return `<div class="check"><span class="tiny muted" style="min-width:86px">${fmtDate(parseKey(e.date))}</span><span class="tag">${esc(e.kind)}</span><span class="grow small"><b style="font-weight:600">${esc(e.what)}</b>${e.source?` <span class="muted">· ${esc(e.source)}</span>`:""}${e.takeaway?`<div class="muted">${esc(e.takeaway)}</div>`:""}</span>${p?`<span class="tag">${esc(p.name)}</span>`:""}<button class="x" data-act="ai-del" data-id="${e.id}" aria-label="Delete">×</button></div>`; }).join(""):`<div class="empty">Log what you learn on the Today tab.</div>`}</section></div>`;
 }
 
 /* ---------- Me ---------- */
@@ -820,7 +1017,7 @@ function renderMe(){
     <label class="small muted">Your name</label><input type="text" data-ch="set-name" value="${esc(st.name)}" placeholder="Name">
     <label class="small muted" style="display:block">Planner year</label><input type="number" data-ch="set-year" value="${st.year}" min="2000" max="2100"></div></section>`;
   out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Daily targets</h2><div class="stack">
-    ${[["water","Water glasses",1],["sleep","Sleep hours",0.5],["move","Move minutes",5],["pages","Pages to read",1]].map(([k,l,s])=>`<div class="row"><span class="grow">${l}</span><input type="number" step="${s}" min="0" data-ch="target" data-k="${k}" value="${T[k]}"></div>`).join("")}</div></section>`;
+    ${[["water","Water glasses",1],["sleep","Sleep hours",0.5],["move","Move minutes",5]].map(([k,l,s])=>`<div class="row"><span class="grow">${l}</span><input type="number" step="${s}" min="0" data-ch="target" data-k="${k}" value="${T[k]}"></div>`).join("")}</div></section>`;
   out += `<section class="card c12"><h2 class="ct"><span class="dot"></span>Look</h2><div class="themes">
     <button class="th ${st.theme==="auto"?"on":""}" data-act="theme-set" data-t="auto"><div class="sw"><i style="background:#eef2f7"></i><i style="background:#070b14"></i></div><b>Auto</b><div class="tiny muted">Follows your device</div></button>
     ${Object.entries(THEMES).map(([k,l])=>`<button class="th ${st.theme===k?"on":""}" data-act="theme-set" data-t="${k}"><div class="sw">${THEME_SW[k].map(c=>`<i style="background:${c}"></i>`).join("")}</div><b>${l}</b><div class="tiny muted">${k==="daylight"?"Light":"Dark"}</div></button>`).join("")}</div></section>`;
@@ -828,8 +1025,10 @@ function renderMe(){
   out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Habits</h2>${S.habits.map(h=>`<div class="check"><input type="text" class="grow" data-ch="habit-name" data-id="${h.id}" value="${esc(h.name)}">${daysPicker("habit-day",h.id,h.weekdays)}<button class="x" data-act="habit-del" data-id="${h.id}" aria-label="Delete habit">×</button></div>`).join("") || `<div class="empty">No habits yet.</div>`}
     <div class="row" style="margin-top:10px"><input type="text" name="newhabit" placeholder="e.g. Walk 30 minutes" data-enter="habit-add"><button class="btn pri" data-act="habit-add">Add habit</button></div><div class="tiny muted" style="margin-top:6px">New habits count every day. Tap days to change.</div></section>`;
   out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Repeating items</h2>${S.repeats.map(r=>`<div class="check"><input type="text" class="grow" data-ch="repeat-text" data-id="${r.id}" value="${esc(r.text)}"><input type="time" data-ch="repeat-time" data-id="${r.id}" value="${r.time||""}" style="width:110px" aria-label="Time">${daysPicker("repeat-day",r.id,r.weekdays)}<button class="x" data-act="repeat-del" data-id="${r.id}" aria-label="Delete">×</button></div>`).join("") || `<div class="empty">None yet. Type "gym every mon wed fri 7am" in the brain dump.</div>`}</section>`;
-  out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Coding projects</h2>${S.projects.map(p=>`<div class="check"><input type="text" class="grow" data-ch="project-name" data-id="${p.id}" value="${esc(p.name)}"><button class="btn sm ghost" data-act="project-archive" data-id="${p.id}">${p.archived?"Bring back":"Archive"}</button><button class="x" data-act="project-del" data-id="${p.id}" aria-label="Delete project">×</button></div>`).join("") || `<div class="empty">No projects yet.</div>`}
-    <div class="row" style="margin-top:10px"><input type="text" name="newproject" placeholder="Project name" data-enter="project-add"><button class="btn pri" data-act="project-add">Add project</button></div></section>`;
+  out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Instagram accounts</h2>${S.insta.accounts.map(a=>`<div class="check" style="flex-wrap:wrap"><input type="text" class="grow" data-ch="ig-name" data-id="${a.id}" value="${esc(a.name)}" style="min-width:140px"><div class="chips">${Object.entries(TOOLS).map(([t,l])=>`<button class="chip ${a.tools.includes(t)?"on":""}" data-act="ig-tool" data-id="${a.id}" data-t="${t}">${l}</button>`).join("")}</div><button class="x" data-act="ig-del" data-id="${a.id}" aria-label="Delete account">×</button></div>`).join("") || `<div class="empty">No accounts yet.</div>`}
+    <div class="row" style="margin-top:10px"><input type="text" name="igname" placeholder="Account name" data-enter="ig-add"><select name="igtool" style="width:auto" aria-label="Tool">${Object.entries(TOOLS).map(([t,l])=>`<option value="${t}">${l}</option>`).join("")}</select><button class="btn pri" data-act="ig-add">Add</button></div></section>`;
+  out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Daily checks</h2>${S.checks.map(c=>`<div class="check"><input type="text" class="grow" data-ch="chk-name" data-id="${c.id}" value="${esc(c.name)}"><button class="x" data-act="chk-del" data-id="${c.id}" aria-label="Delete check">×</button></div>`).join("") || `<div class="empty">No checks yet.</div>`}
+    <div class="row" style="margin-top:10px"><input type="text" name="chkname" placeholder="e.g. Sales files uploaded" data-enter="chk-add"><button class="btn pri" data-act="chk-add">Add check</button></div><div class="tiny muted" style="margin-top:6px">Open checks turn red on Today after 9 pm.</div></section>`;
   out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Life wheel areas</h2><div class="wheel-rows">${S.lifeWheel.map((a,i)=>`<input type="text" data-ch="wheel-name" data-i="${i}" value="${esc(a.area)}">`).join("")}</div></section>`;
   // setup code
   out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Load setup code</h2>
@@ -842,7 +1041,7 @@ function renderMe(){
   out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Backup and restore</h2>
     <div class="small muted">Everything lives only in this browser. Download a backup now and then, and use it to move your data to another device.</div>
     <div class="row wrap" style="margin-top:10px"><button class="btn pri" data-act="backup">Download backup</button><button class="btn" data-act="restore-pick">Restore from file</button></div>
-    <div class="tiny muted" style="margin-top:8px">${nDays} days, ${S.notes.length} notes, ${S.codingLog.length} coding entries, ${S.badminton.length} badminton games stored.</div>
+    <div class="tiny muted" style="margin-top:8px">${nDays} days, ${S.notes.length} notes, ${S.projects.length} projects, ${S.codingLog.length} work entries, ${S.badminton.length} badminton games stored.</div>
     ${UI.restore?(UI.restore.error?`<div class="preview" style="color:#dc2626">${esc(UI.restore.error)}</div>`:`<div class="preview">Backup has ${UI.restore.summary}. Restoring replaces everything in this browser.<div class="row" style="margin-top:8px"><button class="btn pri" data-act="restore-apply">Replace my data</button><button class="btn ghost" data-act="restore-cancel">Cancel</button></div></div>`):""}
     <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px">${UI.erase?`<div class="small" style="margin-bottom:6px">This deletes everything in this browser. It can't be undone.</div><div class="row"><button class="btn danger" data-act="erase-2">Yes, erase everything</button><button class="btn ghost" data-act="erase-cancel">Keep my data</button></div>`:`<button class="btn sm danger" data-act="erase-1">Erase all data</button>`}</div></section>`;
   out += `<section class="card c12 small muted">Life Tracker 1.0 · your data is stored in this browser only and is never sent anywhere.</section>`;
@@ -885,8 +1084,14 @@ function parseSetup(raw){
   if(plan.goals) lines.push("Add "+plan.goals.length+" goals: "+plan.goals.map(g=>g.title).join(", "));
   add(o.quit, S.quitStreaks, "name", "quit", q => ({id:uid(), name:String(q.name||q).slice(0,60), since:/^\d{4}-\d{2}-\d{2}$/.test(q.since||"")?q.since:todayKey()}));
   if(plan.quit) lines.push("Track quitting: "+plan.quit.map(q=>q.name).join(", "));
-  add(o.projects, S.projects, "name", "projects", p => ({id:uid(), name:String(p.name||p).slice(0,60), progress:clamp(Math.round(num(p.progress,0)/5)*5,0,100), archived:false}));
-  if(plan.projects) lines.push("Add "+plan.projects.length+" coding projects: "+plan.projects.map(p=>p.name).join(", "));
+  add(o.projects, S.projects, "name", "projects", p => { const o2 = typeof p === "object" ? p : {name:p}; const np = normProject({name:String(o2.name||"").slice(0,80), tools:o2.tools||o2.tool, status:o2.status, kind:o2.kind, progress:o2.progress, nextStep:o2.nextStep, links:{live:String(o2.live||(o2.links||{}).live||""), repo:String(o2.repo||(o2.links||{}).repo||"")}}); np._parentName = o2.parent ? String(o2.parent) : ""; return np; });
+  if(plan.projects) lines.push("Add "+plan.projects.length+" projects: "+plan.projects.map(p=>p.name+" ("+p.tools.map(t=>TOOLS[t]).join(", ")+", "+PSTATUS[p.status]+")").join("; "));
+  add(o.instagram, S.insta.accounts, "name", "insta", a => ({id:uid(), name:String(a.name||a).slice(0,40), tools:toolList(a.tools||a.tool)}));
+  if(plan.insta) lines.push("Add Instagram accounts: "+plan.insta.map(a=>a.name).join(", "));
+  add(o.watching, S.watching.filter(w=>w.status==="watching"), "title", "watching", w => ({id:uid(), title:String(w.title||w).slice(0,80), type:w.type==="movie"?"movie":"series", where:String(w.where||"").slice(0,30), season:Math.max(1,Math.round(num(w.season,1))), episode:Math.max(0,Math.round(num(w.episode,0))), status:"watching", started:todayKey()}));
+  if(plan.watching) lines.push("Add to Watching: "+plan.watching.map(w=>w.title).join(", "));
+  add(o.checks, S.checks, "name", "checks", c => ({id:uid(), name:String(c.name||c).slice(0,60)}));
+  if(plan.checks) lines.push("Add daily checks: "+plan.checks.map(c=>c.name).join(", "));
   if(Array.isArray(o.lifeWheel) && o.lifeWheel.length){ plan.wheel = o.lifeWheel.slice(0,10).map(a=>({area:String(a.area||a).slice(0,24), score:clamp(Math.round(num(a.score,5)),1,10)})); lines.push("Set your life wheel: "+plan.wheel.map(a=>a.area+" "+a.score).join(", ")); }
   if(o.book && o.book.title){ plan.book = {title:String(o.book.title).slice(0,100), totalPages:Math.max(0,Math.round(num(o.book.totalPages,0)))}; lines.push("Set your current book to "+plan.book.title); }
   if(!lines.length) throw new Error("The code loaded, but there was nothing new in it to add.");
@@ -904,7 +1109,10 @@ function applySetup(p){
   if(p.repeats) S.repeats.push(...p.repeats);
   if(p.goals) S.goals.push(...p.goals);
   if(p.quit) S.quitStreaks.push(...p.quit);
-  if(p.projects) S.projects.push(...p.projects);
+  if(p.projects){ S.projects.push(...p.projects); p.projects.forEach(np => { if(np._parentName){ const par = S.projects.find(x => x.id !== np.id && x.name.toLowerCase() === np._parentName.toLowerCase()); if(par) np.parent = par.id; } delete np._parentName; }); }
+  if(p.insta) S.insta.accounts.push(...p.insta);
+  if(p.watching) S.watching.push(...p.watching);
+  if(p.checks) S.checks.push(...p.checks);
   if(p.wheel) S.lifeWheel = p.wheel;
   if(p.book) S.book = {title:p.book.title, totalPages:p.book.totalPages, pagesRead:0};
 }
@@ -936,7 +1144,7 @@ const A = {
   "quit-add": el => { const n = val(el,"quitname").trim(); if(!n) return false; const s = val(el,"quitsince") || todayKey(); S.quitStreaks.push({id:uid(), name:n, since:s}); },
   "quit-del": el => { S.quitStreaks = S.quitStreaks.filter(q=>q.id!==el.dataset.id); },
   "quit-reset": el => { const q = byId(S.quitStreaks, el.dataset.id); if(q) q.since = todayKey(); },
-  "code-log": el => { const pid = val(el,"cproj"), m = Math.round(num(val(el,"cmin"))); if(!pid || !(m>0)){ toast("Enter the minutes you spent."); return false; } S.codingLog.push({date:todayKey(), projectId:pid, minutes:m, note:val(el,"cnote").trim()}); UI.lastProj = pid; toast("Logged "+m+" min"); },
+  "code-log-old": el => { const pid = val(el,"cproj"), m = Math.round(num(val(el,"cmin"))); if(!pid || !(m>0)){ toast("Enter the minutes you spent."); return false; } S.codingLog.push({date:todayKey(), projectId:pid, minutes:m, note:val(el,"cnote").trim()}); UI.lastProj = pid; toast("Logged "+m+" min"); },
   "code-del": el => { S.codingLog.splice(+el.dataset.i,1); },
   "bad-log": el => { const m = Math.round(num(val(el,"bmin"))); if(!(m>0)){ toast("Enter how long you played."); return false; } const dt = val(el,"bdate") || todayKey(); S.badminton.push({date:dt, minutes:m, note:val(el,"bnote").trim()}); UI.lastBad = m; toast("Logged "+m+" min of badminton"); },
   "bad-del": el => { S.badminton.splice(+el.dataset.i,1); },
@@ -955,7 +1163,7 @@ const A = {
   "habit-day": el => { const h = byId(S.habits, el.dataset.id); if(!h) return false; const d = +el.dataset.d, i = h.weekdays.indexOf(d); i<0 ? h.weekdays.push(d) : h.weekdays.splice(i,1); },
   "repeat-day": el => { const r = byId(S.repeats, el.dataset.id); if(!r) return false; const d = +el.dataset.d, i = r.weekdays.indexOf(d); i<0 ? r.weekdays.push(d) : r.weekdays.splice(i,1); },
   "repeat-del": el => { S.repeats = S.repeats.filter(r=>r.id!==el.dataset.id); },
-  "project-add": el => { const v = val(el,"newproject").trim(); if(!v) return false; const p = {id:uid(), name:v, progress:0, archived:false}; S.projects.push(p); UI.lastProj = p.id; },
+  "project-add": el => { const v = val(el,"newproject").trim(); if(!v) return false; const p = normProject({name:v}); S.projects.push(p); UI.lastProj = p.id; },
   "project-del": el => { S.projects = S.projects.filter(p=>p.id!==el.dataset.id); },
   "project-archive": el => { const p = byId(S.projects, el.dataset.id); if(p) p.archived = !p.archived; },
   "setup-preview": el => { const raw = val(el,"setup"); try { const r = parseSetup(raw); UI.setup = {raw, plan:r.plan, lines:r.lines}; } catch(e){ UI.setup = {raw, error:e.message}; } return "ui"; },
@@ -988,6 +1196,60 @@ const CH = {
   "repeat-time": el => { const r = byId(S.repeats, el.dataset.id); if(r) r.time = el.value || null; },
   "project-name": el => { const p = byId(S.projects, el.dataset.id); if(p && el.value.trim()) p.name = el.value.trim(); },
 };
+Object.assign(A, {
+  "plog": el => { const pid = val(el,"lproj"), m = num(val(el,"lmin")); if(!pid || !(m>0)){ toast("Enter the minutes you spent."); return false; } logWork(pid, m, val(el,"lnote").trim(), num(val(el,"ldelta"),0)); toast("Logged "+Math.round(m)+" min"); },
+  "plog-quick": el => { const p = byId(S.projects, el.dataset.id), m = num(el.dataset.n); if(!p) return false; logWork(p.id, m, "", 0); toast("+"+m+" min on "+p.name, "Undo", () => { S.codingLog.pop(); save(); render(); }); },
+  "pprog": el => { const p = byId(S.projects, el.dataset.id); if(!p) return false; p.progress = clamp((p.progress||0) + num(el.dataset.n), 0, 100); p.updatedAt = new Date().toISOString(); },
+  "padd": el => { const v = val(el,"pnew").trim(); if(!v) return false; const p = normProject({name:v, tools:[val(el,"ptool")||"other"], status:val(el,"pstat")||"building", updatedAt:new Date().toISOString()}); S.projects.push(p); UI.lastProj = p.id; toast("Added "+v); },
+  "pedit": el => { UI.pedit = UI.pedit === el.dataset.id ? null : el.dataset.id; UI.pdel = null; return "ui"; },
+  "ptool": el => { const p = byId(S.projects, el.dataset.id); if(!p) return false; const t = el.dataset.t, i = p.tools.indexOf(t); if(i<0) p.tools.push(t); else if(p.tools.length > 1) p.tools.splice(i,1); p.updatedAt = new Date().toISOString(); },
+  "pfilter": el => { UI.pf = el.dataset.t; return "ui"; },
+  "pdel-1": el => { UI.pdel = el.dataset.id; return "ui"; },
+  "pdel-cancel": () => { UI.pdel = null; return "ui"; },
+  "pdel-2": el => { const id = el.dataset.id; S.projects = S.projects.filter(p=>p.id!==id); S.projects.forEach(p => { if(p.parent === id) p.parent = null; }); UI.pdel = null; UI.pedit = null; },
+  "minor-add": el => { const v = val(el,"mname").trim(); if(!v) return false; const p = normProject({name:v, tools:[val(el,"mtool")||"other"], status:"minor", updatedAt:new Date().toISOString()}); S.projects.push(p); const m = num(val(el,"mmin")); if(m > 0) logWork(p.id, m, "", 0); UI.minorOpen = true; toast("Added "+v); },
+  "minor-open": () => { UI.minorOpen = !UI.minorOpen; return "ui"; },
+  "feed-export": () => { const blob = new Blob([JSON.stringify(exportFeed(),null,1)], {type:"application/json"}); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "life-tracker-projects-"+todayKey()+".json"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500); return "ui"; },
+  "feed-pick": () => { document.getElementById("feedFile").click(); return "ui"; },
+  "feed-apply": () => { if(UI.feed && UI.feed.plan){ applyFeed(UI.feed.plan); UI.feed = null; toast("Project feed applied"); } },
+  "feed-cancel": () => { UI.feed = null; return "ui"; },
+  "ig-post": el => { const k = todayKey(), id = el.dataset.id; const i = S.insta.posts.findIndex(p=>p.accountId===id && p.date===k); if(i<0){ S.insta.posts.push({date:k, accountId:id}); } else S.insta.posts.splice(i,1); },
+  "ig-add": el => { const v = val(el,"igname").trim(); if(!v) return false; S.insta.accounts.push({id:uid(), name:v.slice(0,40), tools:toolList(val(el,"igtool")||"other")}); },
+  "ig-del": el => { S.insta.accounts = S.insta.accounts.filter(a=>a.id!==el.dataset.id); },
+  "ig-tool": el => { const a = byId(S.insta.accounts, el.dataset.id); if(!a) return false; const t = el.dataset.t, i = a.tools.indexOf(t); if(i<0) a.tools.push(t); else if(a.tools.length > 1) a.tools.splice(i,1); },
+  "w-add": el => { const v = val(el,"wtitle").trim(); if(!v) return false; S.watching.push({id:uid(), title:v.slice(0,80), type:val(el,"wtype")==="movie"?"movie":"series", where:val(el,"wwhere").trim().slice(0,30), season:1, episode:0, status:"watching", started:todayKey()}); },
+  "w-ep": el => { const w = byId(S.watching, el.dataset.id); if(w) w.episode++; },
+  "w-season": el => { const w = byId(S.watching, el.dataset.id); if(w){ w.season++; w.episode = 0; } },
+  "w-done": el => { const w = byId(S.watching, el.dataset.id); if(w){ w.status = "finished"; w.finished = todayKey(); toast("Finished "+w.title); } },
+  "w-drop": el => { const w = byId(S.watching, el.dataset.id); if(w){ w.status = "dropped"; w.finished = todayKey(); toast("Dropped "+w.title, "Undo", () => { w.status = "watching"; delete w.finished; save(); render(); }); } },
+  "w-rate": el => { const w = byId(S.watching, el.dataset.id); if(w) w.rating = w.rating === +el.dataset.n ? 0 : +el.dataset.n; },
+  "w-back": el => { const w = byId(S.watching, el.dataset.id); if(w){ w.status = "watching"; delete w.finished; } },
+  "w-del": el => { S.watching = S.watching.filter(w=>w.id!==el.dataset.id); },
+  "ai-log": el => { const v = val(el,"aiwhat").trim(); if(!v){ toast("Type what you watched, read or tried."); return false; } S.aiLog.push({id:uid(), date:todayKey(), kind:val(el,"aikind")||"Other", what:v.slice(0,140), source:val(el,"aisrc").trim().slice(0,60), takeaway:val(el,"aitake").trim().slice(0,200), projectId:val(el,"aiproj")||null}); toast("Logged"); },
+  "ai-del": el => { S.aiLog = S.aiLog.filter(e=>e.id!==el.dataset.id); },
+  "chk-toggle": el => { const d = day(todayKey()); const i = d.checksDone.indexOf(el.dataset.id); i<0 ? d.checksDone.push(el.dataset.id) : d.checksDone.splice(i,1); },
+  "chk-add": el => { const v = val(el,"chkname").trim(); if(!v) return false; S.checks.push({id:uid(), name:v.slice(0,60)}); },
+  "chk-del": el => { S.checks = S.checks.filter(c=>c.id!==el.dataset.id); },
+});
+Object.assign(CH, {
+  "pnext": el => { const p = byId(S.projects, el.dataset.id); if(p){ p.nextStep = el.value.trim().slice(0,160); p.updatedAt = new Date().toISOString(); } },
+  "pname": el => { const p = byId(S.projects, el.dataset.id); if(p && el.value.trim()){ p.name = el.value.trim().slice(0,80); p.updatedAt = new Date().toISOString(); } },
+  "pstatus": el => { const p = byId(S.projects, el.dataset.id); if(p){ p.status = statusOf(el.value); p.updatedAt = new Date().toISOString(); } },
+  "pkind": el => { const p = byId(S.projects, el.dataset.id); if(p && PKIND[el.value]){ p.kind = el.value; p.updatedAt = new Date().toISOString(); } },
+  "pparent": el => { const p = byId(S.projects, el.dataset.id); if(p){ p.parent = el.value || null; p.updatedAt = new Date().toISOString(); } },
+  "plive": el => { const p = byId(S.projects, el.dataset.id); if(p){ p.links.live = el.value.trim(); } },
+  "prepo": el => { const p = byId(S.projects, el.dataset.id); if(p){ p.links.repo = el.value.trim(); } },
+  "ig-followers": el => { const n = Math.round(num(el.value,-1)); if(n < 0) return false; const k = todayKey(), id = el.dataset.id; S.insta.followers = S.insta.followers.filter(f=>!(f.accountId===id && f.date===k)); S.insta.followers.push({date:k, accountId:id, n}); },
+  "ig-name": el => { const a = byId(S.insta.accounts, el.dataset.id); if(a && el.value.trim()) a.name = el.value.trim().slice(0,40); },
+  "chk-name": el => { const c = byId(S.checks, el.dataset.id); if(c && el.value.trim()) c.name = el.value.trim().slice(0,60); },
+});
+document.getElementById("feedFile").addEventListener("change", e => {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => { try { const o = JSON.parse(r.result); const pl = planFeed(o); UI.feed = {plan:pl, lines:pl.lines}; } catch(err){ UI.feed = {error: err && err.message && !/JSON/.test(err.message) ? err.message : "That file isn't a project feed, so nothing was changed."}; } render(); };
+  r.readAsText(f); e.target.value = "";
+});
+
 function selOf(el){ if(!el.dataset || !el.dataset.act) return null; let q = `[data-act="${el.dataset.act}"]`; ["id","i","n","d","date","kind","t","g"].forEach(k => { if(el.dataset[k] !== undefined) q += `[data-${k}="${String(el.dataset[k]).replace(/["\\]/g,"")}"]`; }); return q; }
 function run(fn, el, e){ const r = fn(el, e); if(r === false) return; if(r !== "ui") save(); if(e && e.type === "click") UI.flashSel = selOf(el); render(); }
 document.addEventListener("click", e => { const el = e.target.closest("[data-act]"); if(!el) return; const fn = A[el.dataset.act]; if(fn){ e.preventDefault(); run(fn, el, e); } });
@@ -1005,7 +1267,7 @@ window.addEventListener("storage", e => { if(e.key === KEY){ S = load(); render(
 let lastDay = todayKey();
 setInterval(() => { const n = new Date(); document.getElementById("clock").textContent = fmtDate(n)+" · "+fmtTime(pad(n.getHours())+":"+pad(n.getMinutes())); if(todayKey() !== lastDay){ lastDay = todayKey(); const a = document.activeElement; if(!a || !/INPUT|TEXTAREA|SELECT/.test(a.tagName)) render(); } }, 30000);
 render();
-window.LT = { parseLine, parseSetup, dayScore, keyOf, get state(){ return S; } };
+window.LT = { parseLine, parseSetup, dayScore, keyOf, planFeed, applyFeed, exportFeed, get state(){ return S; } };
 </script>
 </body>
 </html>
