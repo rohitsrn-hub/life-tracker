@@ -736,8 +736,8 @@ document.addEventListener("pointerup", e => {
   if(!DRAG) return; const D = DRAG; DRAG = null;
   if(D.kind === "wheel"){ if(D.changed){ save(); render(); } return; }
   if(!D.moved){ const t = byId(day(D.date).tasks, D.id); if(t){ t.done = !t.done; save(); render(); } return; }
-  D.el.style.pointerEvents = "";
   const under = document.elementFromPoint(e.clientX, e.clientY), tgt = under && under.closest(".wcol,.wany");
+  D.el.style.pointerEvents = "";
   if(!tgt){ render(); return; }
   let time = null;
   if(tgt.classList.contains("wcol")){
