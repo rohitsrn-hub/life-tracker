@@ -103,6 +103,7 @@ svg.ring .rg{transition:stroke-dashoffset 1.1s var(--ease);filter:drop-shadow(0 
 .liquid{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(180deg,var(--accent),var(--accent2));transition:height 1s var(--ease);box-shadow:0 0 26px var(--glow)}
 .liquid::before,.liquid::after{content:"";position:absolute;left:-50%;width:200%;height:18px;top:-9px;border-radius:44%;background:var(--accent);animation:wave 3.2s ease-in-out infinite alternate}
 .liquid::after{opacity:.45;top:-7px;animation-duration:4.4s;animation-direction:alternate-reverse}
+.liquid.empty{box-shadow:none}
 .liquid.empty::before,.liquid.empty::after,.liquid.empty i{display:none}
 @keyframes wave{from{transform:translateX(-14%) rotate(-2deg)}to{transform:translateX(14%) rotate(3deg)}}
 .liquid i{position:absolute;bottom:6px;width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.65);animation:bub 2.8s ease-in infinite}
@@ -442,7 +443,7 @@ function countUps(root){
     if(RM || from === to || !isFinite(to) || typeof requestAnimationFrame !== "function"){ el.textContent = (isFinite(to)?to.toFixed(dec):el.textContent)+suf; return; }
     const t0 = performance.now(), dur = 750;
     el.textContent = from.toFixed(dec)+suf;
-    const step = now => { const p = Math.min(1,(now-t0)/dur), e = 1-Math.pow(1-p,3); el.textContent = (from+(to-from)*e).toFixed(dec)+suf; if(p<1) requestAnimationFrame(step); };
+    const step = () => { if(!el.isConnected) return; const p = Math.max(0, Math.min(1,(performance.now()-t0)/dur)), e = 1-Math.pow(1-p,3); el.textContent = (from+(to-from)*e).toFixed(dec)+suf; if(p<1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   });
 }
