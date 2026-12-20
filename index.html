@@ -1184,7 +1184,7 @@ function renderMe(){
     <div class="row"><span class="grow">Monthly spending cap (₹)</span><input type="number" min="0" step="500" data-ch="exp-cap" value="${S.money.cap||""}" placeholder="None" style="width:120px"></div>
     <label class="small muted">Skip rows that contain (comma separated)</label><input type="text" data-ch="exp-skip" value="${esc(S.money.skip||"")}">
     <div class="row"><span class="tiny muted grow">Import a bank or card statement saved as CSV, or an expense file. It's read in this browser and never uploaded.</span><button class="btn" data-act="exp-pick">Import</button></div>${expPreview()}
-    ${S.expenses.length?`<div class="tiny muted">${S.expenses.length} expenses stored.</div>`:""}</div></section>`;
+    ${S.expenses.length?`<div class="tiny muted">${S.expenses.length} ${S.expenses.length===1?"expense":"expenses"} stored.</div>`:""}</div></section>`;
   out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Life wheel areas</h2><div class="wheel-rows">${S.lifeWheel.map((a,i)=>`<input type="text" data-ch="wheel-name" data-i="${i}" value="${esc(a.area)}">`).join("")}</div></section>`;
   // setup code
   out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Load setup code</h2>
@@ -1197,7 +1197,7 @@ function renderMe(){
   out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Backup and restore</h2>
     <div class="small muted">Everything lives only in this browser. Download a backup now and then, and use it to move your data to another device.</div>
     <div class="row wrap" style="margin-top:10px"><button class="btn pri" data-act="backup">Download backup</button><button class="btn" data-act="restore-pick">Restore from file</button></div>
-    <div class="tiny muted" style="margin-top:8px">${nDays} days, ${S.notes.length} notes, ${S.projects.length} projects, ${S.codingLog.length} work entries, ${S.badminton.length} badminton games, ${S.expenses.length} expenses stored.</div>
+    <div class="tiny muted" style="margin-top:8px">${nDays} days, ${S.notes.length} notes, ${S.projects.length} projects, ${S.codingLog.length} work entries, ${S.badminton.length} badminton games, ${S.expenses.length} ${S.expenses.length===1?"expense":"expenses"} stored.</div>
     ${UI.restore?(UI.restore.error?`<div class="preview" style="color:#dc2626">${esc(UI.restore.error)}</div>`:`<div class="preview">Backup has ${UI.restore.summary}. Restoring replaces everything in this browser.<div class="row" style="margin-top:8px"><button class="btn pri" data-act="restore-apply">Replace my data</button><button class="btn ghost" data-act="restore-cancel">Cancel</button></div></div>`):""}
     <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px">${UI.erase?`<div class="small" style="margin-bottom:6px">This deletes everything in this browser. It can't be undone.</div><div class="row"><button class="btn danger" data-act="erase-2">Yes, erase everything</button><button class="btn ghost" data-act="erase-cancel">Keep my data</button></div>`:`<button class="btn sm danger" data-act="erase-1">Erase all data</button>`}</div></section>`;
   out += `<section class="card c12 small muted">Life Tracker 1.0 · your data is stored in this browser only and is never sent anywhere.</section>`;
