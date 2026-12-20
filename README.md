@@ -52,7 +52,7 @@ Paste [SETUP-PROMPT.md](SETUP-PROMPT.md) into any Claude chat, answer the questi
 
 ## Expenses
 
-The Expenses card on Today shows what you've spent this month, today and in the year so far, with your average month and the biggest categories. Set a monthly cap in **Me** to see what's left and how much that leaves per day.
+The Expenses card on Today opens with a balance scale: last month on the left pan, this month so far on the right. As this month's spending grows the beam tips towards it, turns amber near last month's total and red with a warning once it passes. Tap a category tile to weigh just that category. The card also shows what you've spent today and in the year so far, with your average month and the biggest categories. Set a monthly cap in **Me** to see what's left and how much that leaves per day.
 
 - **Quick add:** type an amount, pick a category, add a note.
 - **Import your tracker or a statement:** press **Import statement** and pick your expense tracker workbook (.xlsx), a bank or card statement (.xlsx or CSV). In a workbook it reads the sheet that has Date and Debit or Amount columns, and keeps your own Category column where there is one. The tracker finds the date, description and debit columns, leaves out money coming in and rows that match your skip words (sweep and card bill payments by default, so nothing is counted twice), and sorts each row into a category. You see a preview first. Importing the same statement again adds nothing. A statement also replaces any daily alert entries for the same dates, so a month is never counted twice.

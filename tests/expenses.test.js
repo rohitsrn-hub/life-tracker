@@ -111,6 +111,37 @@ const FIX = require("path").join(__dirname, "fixtures") + "/";
   const o3 = open(JSON.stringify({ version: 2, settings: {}, days: {} }));
   ok(Array.isArray(o3.w.LT.state.expenses) && o3.w.LT.state.money.skip.includes("sweep"), "older data gains expenses");
   ok(errors.length === 0 && o2.errors.length === 0, "no script errors: " + errors.concat(o2.errors).join(" | "));
+  // balance scale: last month left, this month right
+  { const t = new Date(), lm = new Date(t.getFullYear(), t.getMonth()-1, 5), k0 = (d) => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    const tk2 = k0(new Date(t.getFullYear(), t.getMonth(), 1)), lk = k0(lm);
+    const seed = { version: 2, settings: {}, days: {}, money: { cap: 0, skip: "" }, expenses: [
+      { id: "a", date: lk, amount: 1000, cat: "Eating out", note: "UPI/SWIGGY/1", src: "import" },
+      { id: "b", date: lk, amount: 5000, cat: "Groceries", note: "BIGBASKET", src: "import" },
+      { id: "c", date: tk2, amount: 1500, cat: "Eating out", note: "UPI/SWIGGY/2", src: "import" },
+      { id: "d", date: tk2, amount: 1000, cat: "Groceries", note: "BIGBASKET", src: "import" } ] };
+    const o6 = open(JSON.stringify(seed)); const d6 = o6.d, w6 = o6.w;
+    const mc = cardOf(d6, "Expenses"), beam = mc.querySelector(".scale.big .sc-beam");
+    const ang = parseFloat(beam.dataset.to.match(/-?[\d.]+/)[0]);
+    ok(beam && ang < 0 && !mc.querySelector(".scale.big .sc-warn") && /left before you pass/.test(mc.textContent), "total under last month: tilts to last month, no warning (" + ang + ")");
+    const tiles = [...mc.querySelectorAll(".sc-tile")];
+    ok(tiles.length === 2 && tiles.some(x => x.classList.contains("st-over") && /Eating out/.test(x.textContent)) && tiles.some(x => x.classList.contains("st-calm") && /Groceries/.test(x.textContent)), "category tiles show over and calm");
+    ok(/1 past/.test(mc.textContent), "count of categories past last month");
+    click(w6, tiles.find(x => /Eating out/.test(x.textContent)));
+    const mc2 = cardOf(d6, "Expenses"), b2 = mc2.querySelector(".scale.big .sc-beam"), a2 = parseFloat(b2.dataset.to.match(/-?[\d.]+/)[0]);
+    ok(a2 > 0 && mc2.querySelector(".scale.big .sc-warn") && mc2.querySelector(".scale-box.st-over") && /₹500 over/.test(mc2.textContent), "selected category over: tilts right, warning and red");
+    ok(Math.abs(a2 - 14 * (500 / 1500)) < 0.05, "tilt grows with the gap");
+    click(w6, mc2.querySelector('[data-act="scale-cat"][data-k=""]'));
+    ok(!cardOf(d6, "Expenses").querySelector(".sc-tile.on"), "show all resets");
+    // learned categories: an alert for SWIGGY takes his tracker's category
+    const pl6 = w6.LT.planExpenses(JSON.stringify({ format: "lifetracker.expenses", items: [{ date: tk2, amount: 99, note: "UPI/SWIGGY/9", ref: "q" }, { date: tk2, amount: 50, note: "BIGBASKET ORDER", ref: "r" }] }));
+    ok(pl6.items[0].cat === "Eating out" && pl6.items[1].cat === "Groceries", "alerts reuse tracker categories");
+    // quick add list offers his categories first
+    const opts = [...cardOf(d6, "Expenses").querySelectorAll('[name="expcat"] option')].map(o => o.textContent);
+    ok(opts[0] === "Groceries" && opts.includes("Eating out") && opts.includes("Transport"), "category list starts with his own");
+    // no last month data
+    const o7 = open(JSON.stringify({ version: 2, settings: {}, days: {}, expenses: [{ id: "z", date: tk2, amount: 40, cat: "Other", note: "x" }] }));
+    ok(/Import your .* tracker to fill the left pan/.test(cardOf(o7.d, "Expenses").textContent), "asks for last month when missing");
+    ok(o6.errors.length === 0 && o7.errors.length === 0, "no script errors in scale run"); }
   // paste an expense file in Me
   { const o5 = open(); click(o5.w, q(o5.d, '[data-act="tab"][data-tab="me"]'));
     q(o5.d, '[name="exppaste"]').value = 'Here you go:\n```json\n' + JSON.stringify({ format: "lifetracker.expenses", items: [{ date: "2027-01-02", amount: 300, note: "Petrol HPCL", ref: "p1" }] }) + '\n```';

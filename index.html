@@ -220,6 +220,45 @@ details.minor{margin-top:10px}details.minor summary{cursor:pointer;color:var(--m
 .igrow{padding:10px 0;border-bottom:1px dashed var(--line)}.igrow:last-child{border-bottom:0}
 .wrow{display:flex;align-items:center;gap:6px;padding:9px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}
 .ep{font:700 20px/1.2 var(--mono);margin-top:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.scale{width:100%;display:block;margin:auto;overflow:visible}
+.scale.big{max-width:300px}
+.scale.mini{width:64px;height:44px;flex:none}
+.scale .sc-base,.scale .sc-str,.scale .sc-beam path{fill:none;stroke:var(--muted);stroke-width:3;stroke-linecap:round}
+.scale .sc-str{stroke-width:1.4;opacity:.7}
+.scale .sc-beam circle{fill:var(--muted)}
+.scale .sc-pivot{fill:var(--accent);filter:drop-shadow(0 0 6px var(--glow))}
+.scale .sc-dish{stroke:none}
+.scale .sc-dish.l{fill:color-mix(in srgb,var(--muted) 45%,transparent)}
+.scale .sc-dish.r{fill:var(--accent);filter:drop-shadow(0 0 8px var(--glow))}
+.scale.st-near .sc-dish.r,.scale.st-near .sc-pivot{fill:#f59e0b;filter:drop-shadow(0 0 8px rgba(245,158,11,.55))}
+.scale.st-over .sc-dish.r,.scale.st-over .sc-pivot{fill:#f87171;filter:drop-shadow(0 0 10px rgba(248,113,113,.65))}
+.scale.st-over .sc-beam path{stroke:#f87171}
+.scale .sc-beam{transform-box:view-box;transform-origin:110px 44px;transition:transform 1.2s cubic-bezier(.34,1.5,.5,1)}
+.scale .sc-pan{transition:transform 1.2s cubic-bezier(.34,1.5,.5,1)}
+.scale .sc-warn path:first-child{fill:#f87171;stroke:none}
+.scale .sc-warn .sc-bang{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}
+.scale.big .sc-warn{transform-box:fill-box;transform-origin:center;animation:scwarn 1.6s ease-in-out infinite}
+@keyframes scwarn{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.08)}}
+.scale.mini .sc-warn{display:none}
+.scale.mini .sc-base,.scale.mini .sc-beam path{stroke-width:6}
+.scale.mini .sc-str{stroke-width:3}
+.scale-box{border-radius:16px;padding:6px 4px 10px;transition:background .6s}
+.scale-box.st-over{background:color-mix(in srgb,#f87171 10%,transparent)}
+.scale-box.st-near{background:color-mix(in srgb,#f59e0b 8%,transparent)}
+.pans{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:8px;margin-top:-4px}
+.pans b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums}
+.pans .mid{text-align:center;padding-bottom:4px}
+.sc-over-txt{color:#f87171;font-weight:650}
+.sc-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.sc-tile{display:grid;grid-template-columns:64px 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;text-align:left;padding:8px;border-radius:13px;border:1px solid var(--line);background:var(--field);color:var(--text);cursor:pointer;font:inherit}
+.sc-tile .scale{grid-row:1/3}
+.sc-tile .nm{font-weight:600;font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-tile.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 0 14px var(--glow)}
+.sc-tile.st-over{border-color:color-mix(in srgb,#f87171 60%,transparent)}
+.sc-tile.st-over .nm{color:#f87171}
+.sc-tile.st-near .nm{color:#d97706}
+.money-card.st-over{border-color:color-mix(in srgb,#f87171 45%,var(--line))}
+@media (prefers-reduced-motion:reduce){.scale .sc-beam,.scale .sc-pan{transition:none}.scale.big .sc-warn{animation:none}}
 .bar.over i{background:#f87171;box-shadow:0 0 10px rgba(248,113,113,.5)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}@media (max-width:720px){.grid2{grid-template-columns:1fr}}
 .check.late .txt{color:#f87171}.late-tag{color:#f87171;border-color:color-mix(in srgb,#f87171 50%,transparent)}
@@ -329,7 +368,7 @@ function parseCSV(text){
   return rows.map(r => r.map(x => x.trim())).filter(r => r.some(x => x));
 }
 function expRef(date, amount, note){ return date+"|"+(+amount).toFixed(2)+"|"+String(note||"").toLowerCase().replace(/\s+/g," ").slice(0,40); }
-function expCatOf(raw, note){ const c = String(raw||"").trim(); if(!c) return expCat(note); const hit = EXP_CATS.find(x => x.toLowerCase() === c.toLowerCase()); return hit || c.slice(0,30); }
+function expCatOf(raw, note){ const c = String(raw||"").trim(); if(!c) return (typeof learnedCat === "function" && learnedCat(note)) || expCat(note); const hit = EXP_CATS.find(x => x.toLowerCase() === c.toLowerCase()); return hit || c.slice(0,30); }
 function excelSerialDate(v){ const n = Number(v); if(!(n > 20000 && n < 80000)) return null; const d = new Date(Date.UTC(1899,11,30) + Math.floor(n)*86400000); return mkDate(d.getUTCFullYear(), d.getUTCMonth()+1, d.getUTCDate()); }
 function statementRows(rows){
   const hi = rows.slice(0,60).findIndex(r => { const j = r.join(" ").toLowerCase(); return /date/.test(j) && /(debit|withdraw|amount)/.test(j); });
@@ -925,29 +964,62 @@ function expPreview(){
   if(UI.exp.error) return `<div class="preview"><span style="color:#dc2626">${esc(UI.exp.error)}</span><div class="row" style="margin-top:8px"><button class="btn ghost" data-act="exp-cancel">Close</button></div></div>`;
   return `<div class="preview"><b>This ${esc(UI.exp.plan.kind)} will:</b><ul>${UI.exp.plan.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul><div class="row" style="margin-top:8px">${UI.exp.plan.items.length?`<button class="btn pri" data-act="exp-apply">Add them</button>`:""}<button class="btn ghost" data-act="exp-cancel">${UI.exp.plan.items.length?"Cancel":"Close"}</button></div></div>`;
 }
+function merchKey(note){ const s = String(note||"").toUpperCase().replace(/^(UPI|POS|MPS|IMPS|NEFT|RTGS|ECOM|ATM|BIL|ONL)[\/\*\s:-]*/,""); const w = s.match(/[A-Z]{3,}/); return w ? w[0] : ""; }
+function learnedCat(note){ const k = merchKey(note); if(!k) return null; for(let i = S.expenses.length-1; i >= 0; i--){ const e = S.expenses[i]; if(e.src === "import" && merchKey(e.note) === k) return e.cat; } return null; }
+function catList(){ const t = {}; const lim = keyOf(new Date(today0().getFullYear(), today0().getMonth()-3, 1)); S.expenses.filter(e => e.date >= lim).forEach(e => t[e.cat] = (t[e.cat]||0) + e.amount); const mine = Object.keys(t).sort((a,b)=>t[b]-t[a]); return mine.concat(EXP_CATS.filter(c => !mine.includes(c))); }
+function scaleState(last, cur){ if(!(last > 0)) return cur > 0 ? "none" : "empty"; const r = cur/last; return r > 1 ? "over" : r >= 0.8 ? "near" : "calm"; }
+function scaleSvg(key, last, cur, big){
+  const t = (last > 0 || cur > 0) ? (cur - last) / Math.max(last, cur) : 0, a = +(14*t).toFixed(2);
+  const from = tw("sc:"+key, a), dy = v => +(80*Math.sin(v*Math.PI/180)).toFixed(2), st = scaleState(last, cur);
+  return `<svg viewBox="0 -14 220 150" class="scale ${big?"big":"mini"} st-${st}" role="img" aria-label="${big?"Balance of last month and this month":""}">
+    <path class="sc-base" d="M110 44V124M84 128h52"/>
+    <g class="sc-pan" style="transform:translateY(${-dy(from)}px)" data-tw="transform" data-to="translateY(${-dy(a)}px)"><path class="sc-str" d="M30 44L10 94M30 44L50 94"/><path class="sc-dish l" d="M4 94h52a26 11 0 0 1-52 0z"/></g>
+    <g class="sc-pan" style="transform:translateY(${dy(from)}px)" data-tw="transform" data-to="translateY(${dy(a)}px)"><path class="sc-str" d="M190 44L170 94M190 44L210 94"/><path class="sc-dish r" d="M164 94h52a26 11 0 0 1-52 0z"/>${st==="over"?`<g class="sc-warn"><path d="M190 52l13 22h-26z"/><path class="sc-bang" d="M190 59v7M190 69.5v.5"/></g>`:""}</g>
+    <g class="sc-beam" style="transform:rotate(${from}deg)" data-tw="transform" data-to="rotate(${a}deg)"><path d="M30 44H190"/><circle cx="30" cy="44" r="3.5"/><circle cx="190" cy="44" r="3.5"/></g>
+    <circle class="sc-pivot" cx="110" cy="44" r="7"/>
+  </svg>`;
+}
 function renderMoneyCard(k){
   const t0 = today0(), mPre = k.slice(0,8), yPre = k.slice(0,5);
-  const month = spendIn(d => d.startsWith(mPre) && d <= k), todayS = spendIn(d => d === k), year = spendIn(d => d.startsWith(yPre) && d <= k);
-  const lmPre = keyOf(new Date(t0.getFullYear(), t0.getMonth()-1, 1)).slice(0,8), lastM = spendIn(d => d.startsWith(lmPre));
+  const lm = new Date(t0.getFullYear(), t0.getMonth()-1, 1), lmPre = keyOf(lm).slice(0,8), lmName = MON[lm.getMonth()], tmName = MON[t0.getMonth()];
+  const inM = e => e.date.startsWith(mPre) && e.date <= k, inL = e => e.date.startsWith(lmPre);
+  const month = spendIn(d => d.startsWith(mPre) && d <= k), todayS = spendIn(d => d === k), year = spendIn(d => d.startsWith(yPre) && d <= k), lastM = spendIn(d => d.startsWith(lmPre));
   const monthsIn = t0.getMonth() + 1, cap = S.money.cap || 0;
   const daysIn = new Date(t0.getFullYear(), t0.getMonth()+1, 0).getDate(), left = daysIn - t0.getDate() + 1;
-  let body = `<div class="stats"><div class="stat"><span class="tiny muted">This month</span><b data-cu="spm" data-to="${Math.round(month)}" data-pre="₹" data-fmt="inr">${inr(month)}</b></div><div class="stat"><span class="tiny muted">Today</span><b>${inr(todayS)}</b></div><div class="stat"><span class="tiny muted">Last month</span><b>${inr(lastM)}</b></div><div class="stat"><span class="tiny muted">Year so far</span><b>${inr(year)}</b><span class="tiny muted">${inr(year/monthsIn)} a month</span></div></div>`;
+  // per category, last month vs this month so far
+  const cats = {}; S.expenses.forEach(e => { const inl = inL(e), inm = inM(e); if(!inl && !inm) return; const c = cats[e.cat] || (cats[e.cat] = {last:0, cur:0}); if(inl) c.last += e.amount; if(inm) c.cur += e.amount; });
+  const catArr = Object.entries(cats).sort((a,b)=>Math.max(b[1].last,b[1].cur)-Math.max(a[1].last,a[1].cur));
+  if(UI.scaleCat && !cats[UI.scaleCat]) UI.scaleCat = null;
+  const sel = UI.scaleCat, L = sel ? cats[sel].last : lastM, C = sel ? cats[sel].cur : month, st = scaleState(L, C);
+  const pace = t0.getDate() > 2 ? month / t0.getDate() * daysIn : 0;
+  let msg;
+  if(st === "empty") msg = `Nothing for ${sel?esc(sel)+" in ":""}${lmName} or ${tmName} yet.`;
+  else if(st === "none") msg = `No ${lmName} figures${sel?" for "+esc(sel):""} yet. Import your ${lmName} tracker to fill the left pan.`;
+  else if(st === "over") msg = `<b class="sc-over-txt">⚠ ${inr(C-L)} over ${lmName}</b>${sel?" in "+esc(sel):""}.`;
+  else msg = `${inr(L-C)} left before you pass ${lmName}${sel?" in "+esc(sel):""}.`;
+  const overN = catArr.filter(([,v]) => v.last > 0 && v.cur > v.last).length;
+  let scale = `<div class="scale-box st-${st}">${scaleSvg(sel ? "c:"+sel : "all", L, C, true)}
+    <div class="pans"><div><span class="tiny muted">${lmName}</span><b>${inr(L)}</b></div><div class="mid tiny muted">${sel?esc(sel):"All spending"}</div><div style="text-align:right"><span class="tiny muted">${tmName} so far</span><b data-cu="sc-${sel||"all"}" data-to="${Math.round(C)}" data-pre="₹" data-fmt="inr">${inr(C)}</b></div></div>
+    <div class="small" style="margin-top:6px;text-align:center">${msg}</div>
+    ${!sel && pace && lastM > 0 ? `<div class="tiny muted" style="text-align:center;margin-top:2px">At this pace, about ${inr(pace)} by the end of ${tmName}${pace > lastM ? ", more than "+lmName : ""}.</div>` : ""}</div>`;
+  if(catArr.length) scale += `<div class="row small" style="margin:12px 0 6px"><span class="grow muted">By category${overN?` · <span class="sc-over-txt">${overN} past ${lmName}</span>`:""}</span>${sel?`<button class="btn sm ghost" data-act="scale-cat" data-k="">Show all</button>`:""}</div>
+    <div class="sc-tiles">${catArr.slice(0,10).map(([c,v]) => { const s2 = scaleState(v.last, v.cur); return `<button class="sc-tile st-${s2} ${sel===c?"on":""}" data-act="scale-cat" data-k="${esc(c)}">${scaleSvg("t:"+c, v.last, v.cur, false)}<span class="nm">${s2==="over"?"⚠ ":""}${esc(c)}</span><span class="tiny muted">${inr(v.last)} → ${inr(v.cur)}</span></button>`; }).join("")}</div>`;
+  let side = `<div class="stats"><div class="stat"><span class="tiny muted">Today</span><b>${inr(todayS)}</b></div><div class="stat"><span class="tiny muted">Year so far</span><b>${inr(year)}</b><span class="tiny muted">${inr(year/monthsIn)} a month</span></div></div>`;
   if(cap > 0){
     const over = month > cap, pct = Math.min(100, month/cap*100);
-    body += `<div class="row small" style="margin-top:12px"><span class="grow">${over?`<span style="color:#f87171;font-weight:650">${inr(month-cap)} over your ${inr(cap)} cap</span>`:`${inr(cap-month)} left of ${inr(cap)}`}</span><span class="tiny muted">${over?"":inr((cap-month)/left)+" a day for "+left+" days"}</span></div><div class="bar ${over?"over":""}" style="margin-top:6px"><i style="width:${pct.toFixed(1)}%"></i></div>`;
-  } else body += `<div class="tiny muted" style="margin-top:10px">Set a monthly cap in Me to see what's left each day.</div>`;
-  const byCat = {}; S.expenses.filter(e => e.date.startsWith(mPre) && e.date <= k).forEach(e => byCat[e.cat] = (byCat[e.cat]||0) + e.amount);
-  const top = Object.entries(byCat).sort((a,b)=>b[1]-a[1]).slice(0,4), mx = top.length ? top[0][1] : 1;
-  if(top.length) body += `<div style="margin-top:12px">${top.map(([c,v])=>`<div class="row small" style="margin:4px 0"><span style="width:120px" class="muted">${esc(c)}</span><div class="bar grow" style="height:6px"><i style="width:${(v/mx*100).toFixed(1)}%"></i></div><span style="min-width:72px;text-align:right;font-variant-numeric:tabular-nums">${inr(v)}</span></div>`).join("")}</div>`;
-  body += `<div class="row wrap" style="margin-top:12px"><input type="number" name="expamt" min="0" step="1" placeholder="Amount" data-enter="exp-add" style="width:110px" aria-label="Amount"><select name="expcat" style="flex:1;min-width:120px" aria-label="Category">${EXP_CATS.map(c=>`<option ${c===UI.lastCat?"selected":""}>${esc(c)}</option>`).join("")}</select></div>
+    side += `<div class="row small" style="margin-top:12px"><span class="grow">${over?`<span class="sc-over-txt">${inr(month-cap)} over your ${inr(cap)} cap</span>`:`${inr(cap-month)} left of ${inr(cap)}`}</span><span class="tiny muted">${over?"":inr((cap-month)/left)+" a day for "+left+" days"}</span></div><div class="bar ${over?"over":""}" style="margin-top:6px"><i style="width:${pct.toFixed(1)}%"></i></div>`;
+  } else side += `<div class="tiny muted" style="margin-top:10px">Set a monthly cap in Me to see what's left each day.</div>`;
+  const cl = catList();
+  side += `<div class="row wrap" style="margin-top:12px"><input type="number" name="expamt" min="0" step="1" placeholder="Amount" data-enter="exp-add" style="width:110px" aria-label="Amount"><select name="expcat" style="flex:1;min-width:120px" aria-label="Category">${cl.map(c=>`<option ${c===UI.lastCat?"selected":""}>${esc(c)}</option>`).join("")}</select></div>
     <div class="row" style="margin-top:8px"><input type="text" name="expnote" placeholder="What for" data-enter="exp-add"><button class="btn pri" data-act="exp-add">Add</button></div>`;
   const todayE = S.expenses.filter(e => e.date === k);
-  if(todayE.length) body += `<div style="margin-top:8px">${todayE.slice(-5).reverse().map(e=>`<div class="check"><span class="time">${inr(e.amount)}</span><span class="grow small">${esc(e.note||e.cat)} <span class="tag">${esc(e.cat)}</span></span><button class="x" data-act="exp-del" data-id="${e.id}" aria-label="Delete">×</button></div>`).join("")}</div>`;
+  if(todayE.length) side += `<div style="margin-top:8px">${todayE.slice(-5).reverse().map(e=>`<div class="check"><span class="time">${inr(e.amount)}</span><span class="grow small">${esc(e.note||e.cat)} <span class="tag">${esc(e.cat)}</span></span><button class="x" data-act="exp-del" data-id="${e.id}" aria-label="Delete">×</button></div>`).join("")}</div>`;
   const ms = Array.from({length:6},(_,i)=>new Date(t0.getFullYear(), t0.getMonth()-5+i, 1));
   const mv = ms.map(m => { const p = keyOf(m).slice(0,8); return Math.round(spendIn(d => d.startsWith(p))); });
-  if(S.expenses.length) body += `<div class="small muted" style="margin:12px 0 4px">Last 6 months</div>${vbars(mv, Math.max(cap||0, ...mv, 1), ms.map(m=>MON[m.getMonth()]), "spend", cap||null)}`;
-  body += `<div class="row" style="margin-top:10px"><span class="tiny muted grow">${S.expenses.length?S.expenses.length+(S.expenses.length===1?" entry":" entries"):"Add spends here, or import a bank statement."}</span><button class="btn sm" data-act="exp-pick">Import statement</button></div>${expPreview()}`;
-  return card("c6","Expenses", cap>0 ? Math.round(month/cap*100)+"% of cap" : "", body);
+  if(S.expenses.length) side += `<div class="small muted" style="margin:12px 0 4px">Last 6 months</div>${vbars(mv, Math.max(cap||0, ...mv, 1), ms.map(m=>MON[m.getMonth()]), "spend", cap||null)}`;
+  side += `<div class="row" style="margin-top:10px"><span class="tiny muted grow">${S.expenses.length?S.expenses.length+(S.expenses.length===1?" entry":" entries"):"Add spends here, or import your tracker."}</span><button class="btn sm" data-act="exp-pick">Import</button></div>${expPreview()}`;
+  const meta = st === "over" && !sel ? `<span class="sc-over-txt">⚠ past ${lmName}</span>` : lastM > 0 ? Math.round(month/lastM*100)+"% of "+lmName : (cap>0 ? Math.round(month/cap*100)+"% of cap" : "");
+  return card("c12 money-card st-"+(sel?scaleState(lastM,month):st),"Expenses", meta, `<div class="grid2"><div>${scale}</div><div>${side}</div></div>`);
 }
 function renderChecksCard(k, d){
   if(!S.checks.length) return card("c6","Daily checks","",`<div class="empty">No checks yet. Add your daily checks in Me.</div>`);
@@ -1461,6 +1533,7 @@ Object.assign(A, {
   "exp-pick": () => { document.getElementById("expFile").click(); return "ui"; },
   "exp-apply": () => { if(!UI.exp || !UI.exp.plan) return false; const n = UI.exp.plan.items.length, res = applyExpenses(UI.exp.plan); UI.exp = null; toast("Added "+n+(n===1?" expense":" expenses"), "Undo", () => { S.expenses = S.expenses.filter(e=>e.batch!==res.batch).concat(res.removed); save(); render(); }); },
   "exp-cancel": () => { UI.exp = null; return "ui"; },
+  "scale-cat": el => { UI.scaleCat = el.dataset.k && UI.scaleCat !== el.dataset.k ? el.dataset.k : null; return "ui"; },
   "exp-paste": el => { const v = val(el,"exppaste").trim(); if(!v){ toast("Paste the expense text first."); return false; } const a = v.indexOf("{"), b = v.lastIndexOf("}"); try { UI.exp = {plan:planExpenses(a >= 0 && b > a ? v.slice(a, b+1) : v, "pasted")}; } catch(err){ UI.exp = {error: err.message}; } return "ui"; },
 });
 Object.assign(CH, {
