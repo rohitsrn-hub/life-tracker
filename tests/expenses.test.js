@@ -20,7 +20,7 @@ async function upload(w, d, name, text, wait) {
   const inp = q(d, "#expFile"); Object.defineProperty(inp, "files", { value: [new w.File([text], name)], configurable: true });
   inp.dispatchEvent(new w.Event("change", { bubbles: true })); await sleep(wait || 60);
 }
-const FIX = require("path").join(__dirname, "fixtures") + "/";
+const FIX = "/home/user/lt-build/fixtures/";
 (async () => {
   let { w, d, errors } = open();
   const LT = w.LT, tk = LT.keyOf(new Date()), ym = tk.slice(0, 7);
@@ -199,6 +199,19 @@ const FIX = require("path").join(__dirname, "fixtures") + "/";
       await L10.syncExpenses(true);
       ok(L10.state.expenses.length === 2, "nothing comes back on the next sync");
       ok(o10.errors.length === 0, "no script errors in statement sync"); }
+    // script update: old script shows the update steps; rows the script drops leave the card
+    { const o11 = open(); const L11 = o11.w.LT, t11 = L11.keyOf(new Date());
+      let rep = { format: "lifetracker.expenses", items: [{ date: t11, amount: 1999, note: "", ref: "gmA" }, { date: t11, amount: 649, note: "", ref: "gmB" }] };
+      o11.w.fetch = async () => ({ json: async () => rep });
+      L11.state.money.sync = { url: "https://script.google.com/macros/s/X/exec", key: "abcdef0123456789abcd", last: null, lastNew: 0, error: "" };
+      await L11.syncExpenses(true); click(o11.w, q(o11.d, '[data-act="tab"][data-tab="me"]'));
+      ok(L11.state.expenses.length === 2 && /sync script has an update/.test(q(o11.d, ".syncbox").textContent) && q(o11.d, '[data-act="sync-copy"]'), "old script: update steps and copy button");
+      rep = { format: "lifetracker.expenses", v: 2, items: [{ date: t11, amount: 1999, note: "OpenAILLC", ref: "gmA" }, { date: t11, amount: 2353, note: "AMAZON", ref: "gmC" }] };
+      await L11.syncExpenses(true);
+      await sleep(60); const ex = L11.state.expenses.map(e => e.amount).sort();
+      ok(JSON.stringify(ex) === JSON.stringify([1999, 2353]) && !/sync script has an update/.test(q(o11.d, ".syncbox").textContent), "updated script: dropped row leaves, new row arrives, notice gone");
+      ok(L11.SYNC_SCRIPT.includes("var VERSION = 2") && L11.SYNC_SCRIPT.includes("processed your payment"), "page carries the updated script");
+      ok(o11.errors.length === 0, "no script errors in update run"); }
     ok(o8.errors.length === 0 && o9.errors.length === 0, "no script errors in sync run: " + o8.errors.concat(o9.errors).join(" | ")); }
   // paste an expense file in Me
   { const o5 = open(); click(o5.w, q(o5.d, '[data-act="tab"][data-tab="me"]'));

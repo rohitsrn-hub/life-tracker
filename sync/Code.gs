@@ -5,10 +5,12 @@
 // Rows with Source 'statement' (your monthly tracker) replace the alert rows
 // for the same dates when Life Tracker reads them.
 var KEY = '__KEY__';
+var VERSION = 2;
 var QUERY = 'from:(icici.bank.in OR icicibank.com) -subject:(declined OR otp OR statement OR password)';
 
 // Run this once from the editor. It makes the sheet, sets the hourly timer
-// and reads the last 60 days of alerts.
+// and reads the last 60 days of alerts. Running it again rereads those alerts
+// and keeps your statement rows.
 function setup() {
   var p = PropertiesService.getScriptProperties();
   if (!p.getProperty('SHEET_ID')) {
@@ -20,6 +22,12 @@ function setup() {
     if (t.getHandlerFunction() === 'syncAlerts') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('syncAlerts').timeBased().everyHours(1).create();
+  var sh = sheet_(), n = sh.getLastRow();
+  if (n > 1) {
+    var keep = sh.getRange(2, 1, n - 1, 6).getValues().filter(function (r) { return r[5] !== 'alert'; });
+    sh.getRange(2, 1, n - 1, 6).clearContent();
+    if (keep.length) sh.getRange(2, 1, keep.length, 6).setValues(keep);
+  }
   syncAlerts(60);
 }
 
@@ -31,15 +39,19 @@ function sheet_() {
 
 function parse_(msg) {
   var subj = msg.getSubject() || '';
+  if (/declin|revers|refund|upcoming|registration|registered|password|\botp\b|statement/i.test(subj)) return null;
   var body = (msg.getPlainBody() || '').replace(/\s+/g, ' ');
-  var text = subj + ' ' + body;
-  if (/declin|revers|refund|one time password|\botp\b|has been credited|is credited|credited to your|payment received|received (?:a )?payment|thank you for (?:the )?payment/i.test(text)) return null;
-  if (!/(used for a transaction|purchase of|debited|has been used|spent)/i.test(body)) return null;
-  var m = body.match(/(?:INR|Rs\.?)\s?([\d,]+(?:\.\d{1,2})?)/i);
-  if (!m) return null;
+  // Read only the opening of the mail: the footer always says "never share
+  // your OTP" and talks about credit limits, which are not part of the spend.
+  var cut = body.search(/In case you|never share|click here|The Available|This is an? (?:auto|system)/i);
+  var lead = (cut > 0 ? body.slice(0, cut) : body).slice(0, 600);
+  if (/declin|revers|refund|has been credited|is credited|credited to your|payment received|received (?:a )?payment|thank you for (?:the )?payment|will be debited|is due on/i.test(lead)) return null;
+  if (!/(used for a transaction|purchase of|debited|has been used|spent|processed your payment)/i.test(lead)) return null;
+  var m = lead.match(/(?:INR|Rs\.?)\s?([\d,]+(?:\.\d{1,2})?)/i);
+  if (!m) return null; // foreign-currency charges wait for the statement
   var amount = parseFloat(m[1].replace(/,/g, ''));
   if (!(amount > 0)) return null;
-  var info = body.match(/Info:?\s*(.+?)\.(?:\s|$)/i);
+  var info = lead.match(/Info:?\s*(.+?)\.(?:\s|$)/i) || lead.match(/towards\s+(.+?)(?:,|\s+with\s|\s+through\s|\.\s)/i);
   var to = info ? info[1].trim().slice(0, 60) : '';
   var date = Utilities.formatDate(msg.getDate(), 'Asia/Kolkata', 'yyyy-MM-dd');
   return ['gm' + msg.getId(), date, amount, to, '', 'alert'];
@@ -72,7 +84,7 @@ function doGet(e) {
   } else {
     var since = e.parameter.since || '2000-01-01', sh = sheet_();
     var vals = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues() : [];
-    out = { format: 'lifetracker.expenses', generatedAt: new Date().toISOString(), items: [] };
+    out = { format: 'lifetracker.expenses', v: VERSION, generatedAt: new Date().toISOString(), items: [] };
     vals.forEach(function (r) {
       var d = r[1] instanceof Date ? Utilities.formatDate(r[1], 'Asia/Kolkata', 'yyyy-MM-dd') : String(r[1]);
       if (d >= since && Number(r[2]) > 0) out.items.push({ date: d, amount: Number(r[2]), note: String(r[3] || 'ICICI'), cat: String(r[4] || ''), src: String(r[5] || 'alert'), ref: String(r[0]) });
