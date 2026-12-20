@@ -8,7 +8,7 @@ function open(saved) {
   const errors = [], vc = new VirtualConsole();
   vc.on("jsdomError", e => errors.push(e.message)); vc.on("error", e => errors.push(String(e)));
   const dom = new JSDOM(html, { url: "https://rohitsrn-hub.github.io/life-tracker/", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(w) { w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} }); if (saved) w.localStorage.setItem("lifeTracker.v1", saved); w.scrollTo = () => {}; w.URL.createObjectURL = () => "blob:x"; w.URL.revokeObjectURL = () => {}; } });
+    beforeParse(w) { w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} }); if (saved) w.localStorage.setItem("lifeTracker.v1", saved); w.scrollTo = () => {}; w.URL.createObjectURL = () => "blob:x"; w.URL.revokeObjectURL = () => {}; w.DecompressionStream = globalThis.DecompressionStream; w.Response = globalThis.Response; w.TextDecoder = globalThis.TextDecoder; } });
   return { w: dom.window, d: dom.window.document, errors };
 }
 const click = (w, el) => el.dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
@@ -16,10 +16,11 @@ const change = (w, el, v) => { el.value = v; el.dispatchEvent(new w.Event("chang
 const q = (d, s) => d.querySelector(s);
 const cardOf = (d, t) => [...d.querySelectorAll("section.card")].find(s => (s.querySelector("h2.ct")||{}).textContent && s.querySelector("h2.ct").textContent.trim().startsWith(t));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function upload(w, d, name, text) {
+async function upload(w, d, name, text, wait) {
   const inp = q(d, "#expFile"); Object.defineProperty(inp, "files", { value: [new w.File([text], name)], configurable: true });
-  inp.dispatchEvent(new w.Event("change", { bubbles: true })); await sleep(60);
+  inp.dispatchEvent(new w.Event("change", { bubbles: true })); await sleep(wait || 60);
 }
+const FIX = require("path").join(__dirname, "fixtures") + "/";
 (async () => {
   let { w, d, errors } = open();
   const LT = w.LT, tk = LT.keyOf(new Date()), ym = tk.slice(0, 7);
@@ -82,7 +83,7 @@ async function upload(w, d, name, text) {
   threw = ""; try { LT.planExpenses('{"format":"other"}'); } catch (e) { threw = e.message; }
   ok(/isn't an expense file/.test(threw), "wrong json rejected");
   await upload(w, d, "statement.xls", "binary");
-  ok(/Save the statement as CSV/.test(cardOf(d, "Expenses").querySelector(".preview").textContent), "excel file asks for CSV");
+  ok(/can't be read here/.test(cardOf(d, "Expenses").querySelector(".preview").textContent), "old .xls asks for xlsx or CSV");
   // undo of an import
   click(w, cardOf(d, "Expenses").querySelector('[data-act="exp-cancel"]'));
   // delete one
@@ -110,5 +111,29 @@ async function upload(w, d, name, text) {
   const o3 = open(JSON.stringify({ version: 2, settings: {}, days: {} }));
   ok(Array.isArray(o3.w.LT.state.expenses) && o3.w.LT.state.money.skip.includes("sweep"), "older data gains expenses");
   ok(errors.length === 0 && o2.errors.length === 0, "no script errors: " + errors.concat(o2.errors).join(" | "));
+  // paste an expense file in Me
+  { const o5 = open(); click(o5.w, q(o5.d, '[data-act="tab"][data-tab="me"]'));
+    q(o5.d, '[name="exppaste"]').value = 'Here you go:\n```json\n' + JSON.stringify({ format: "lifetracker.expenses", items: [{ date: "2027-01-02", amount: 300, note: "Petrol HPCL", ref: "p1" }] }) + '\n```';
+    click(o5.w, q(o5.d, '[data-act="exp-paste"]'));
+    const pv5 = q(o5.d, ".preview"); ok(pv5 && /Add 1 expense\b/.test(pv5.textContent), "paste preview");
+    click(o5.w, pv5.querySelector('[data-act="exp-apply"]'));
+    ok(o5.w.LT.state.expenses.length === 1 && o5.w.LT.state.expenses[0].cat === "Transport" && o5.w.LT.state.expenses[0].src === "feed", "pasted expense file applied");
+    click(o5.w, q(o5.d, '[data-act="exp-paste"]')); ok(/Paste/.test(q(o5.d, "#toast").textContent), "empty paste asks for text"); }
+  // Excel tracker: picks the data sheet, keeps his categories, replaces daily alert entries in its date range
+  { const o4 = open(); const L4 = o4.w.LT;
+    L4.applyExpenses(L4.planExpenses(JSON.stringify({ format: "lifetracker.expenses", items: [{ date: "2027-01-03", amount: 450, note: "SWIGGY alert", ref: "x1" }, { date: "2027-01-09", amount: 99, note: "later alert", ref: "x2" }] })));
+    await upload(o4.w, o4.d, "tracker.xlsx", new Uint8Array(fs.readFileSync(FIX + "tracker.xlsx")), 400);
+    const pv4 = cardOf(o4.d, "Expenses").querySelector(".preview"), t4 = pv4 ? pv4.textContent : "";
+    ok(/Read the sheet "Data Input"/.test(t4) && /Add 3 expenses/.test(t4) && /Replace 1 daily alert/.test(t4) && /money coming in/.test(t4) && /skip words/.test(t4), "xlsx preview: " + t4);
+    click(o4.w, pv4.querySelector('[data-act="exp-apply"]'));
+    const ex = L4.state.expenses;
+    ok(ex.length === 4 && !ex.some(e => e.note === "SWIGGY alert") && ex.some(e => e.note === "later alert"), "statement replaced only overlapping alert entries");
+    ok(ex.find(e => /SWIGGY/.test(e.note)).cat === "Eating out" && ex.find(e => /RAMESH/.test(e.note)).cat === "Rent - landlord" && ex.find(e => /AMAZON/.test(e.note)).cat === "Shopping", "keeps tracker categories, fills blanks");
+    ok(ex.find(e => /SWIGGY/.test(e.note)).amount === 450.5 && ex.find(e => /SWIGGY/.test(e.note)).date === "2027-01-03", "excel dates and amounts read");
+    await upload(o4.w, o4.d, "bad.xlsx", new Uint8Array(fs.readFileSync(FIX + "bad.xlsx")), 400);
+    ok(/couldn't find/.test(cardOf(o4.d, "Expenses").querySelector(".preview").textContent), "workbook without columns rejected");
+    await upload(o4.w, o4.d, "junk.xlsx", "not a zip", 200);
+    ok(/couldn't be opened/.test(cardOf(o4.d, "Expenses").querySelector(".preview").textContent), "broken xlsx rejected");
+    ok(o4.errors.length === 0, "no script errors in xlsx run: " + o4.errors.join(" | ")); }
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })();
