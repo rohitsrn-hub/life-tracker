@@ -879,7 +879,7 @@ function renderMoneyCard(k){
   const ms = Array.from({length:6},(_,i)=>new Date(t0.getFullYear(), t0.getMonth()-5+i, 1));
   const mv = ms.map(m => { const p = keyOf(m).slice(0,8); return Math.round(spendIn(d => d.startsWith(p))); });
   if(S.expenses.length) body += `<div class="small muted" style="margin:12px 0 4px">Last 6 months</div>${vbars(mv, Math.max(cap||0, ...mv, 1), ms.map(m=>MON[m.getMonth()]), "spend", cap||null)}`;
-  body += `<div class="row" style="margin-top:10px"><span class="tiny muted grow">${S.expenses.length?S.expenses.length+" entries":"Add spends here, or import a bank statement."}</span><button class="btn sm" data-act="exp-pick">Import statement</button></div>${expPreview()}`;
+  body += `<div class="row" style="margin-top:10px"><span class="tiny muted grow">${S.expenses.length?S.expenses.length+(S.expenses.length===1?" entry":" entries"):"Add spends here, or import a bank statement."}</span><button class="btn sm" data-act="exp-pick">Import statement</button></div>${expPreview()}`;
   return card("c6","Expenses", cap>0 ? Math.round(month/cap*100)+"% of cap" : "", body);
 }
 function renderChecksCard(k, d){
