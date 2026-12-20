@@ -50,6 +50,21 @@ Paste [SETUP-PROMPT.md](SETUP-PROMPT.md) into any Claude chat, answer the questi
 - `SETUP-PROMPT.md`: the setup interview prompt.
 - `skill/life-tracker-setup/SKILL.md`: the same interview as a Claude skill.
 
+## Expenses
+
+The Expenses card on Today shows what you've spent this month, today and in the year so far, with your average month and the biggest categories. Set a monthly cap in **Me** to see what's left and how much that leaves per day.
+
+- **Quick add:** type an amount, pick a category, add a note.
+- **Import a statement:** save your bank or card statement as CSV (in Excel: File, Save As, CSV), then press **Import statement**. The tracker finds the date, description and debit columns, leaves out money coming in and rows that match your skip words (sweep and card bill payments by default, so nothing is counted twice), and sorts each row into a category. You see a preview first. Importing the same statement again adds nothing.
+- **Expense file:** a JSON file in this shape, for a scheduled job that reads bank alert mails:
+
+```json
+{ "format": "lifetracker.expenses", "generatedAt": "2027-01-05T20:00:00Z",
+  "items": [ { "date": "2027-01-05", "amount": 249, "note": "Swiggy", "cat": "Eating out", "ref": "alert-123" } ] }
+```
+
+`cat` is optional and must be one of the card's categories; `ref` stops the same item being added twice. Statements and files are read in your browser and never uploaded.
+
 ## Project feed (for RoshOS)
 
 Projects → **Export feed** downloads a JSON file in this shape, and **Import feed** merges one back in. Importing matches projects by id or name, adds new ones, updates a project only when the feed's copy is newer, skips log entries it already has, and never deletes anything.

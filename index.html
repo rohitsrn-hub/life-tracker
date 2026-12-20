@@ -220,6 +220,8 @@ details.minor{margin-top:10px}details.minor summary{cursor:pointer;color:var(--m
 .igrow{padding:10px 0;border-bottom:1px dashed var(--line)}.igrow:last-child{border-bottom:0}
 .wrow{display:flex;align-items:center;gap:6px;padding:9px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}
 .ep{font:700 20px/1.2 var(--mono);margin-top:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.bar.over i{background:#f87171;box-shadow:0 0 10px rgba(248,113,113,.5)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}@media (max-width:720px){.grid2{grid-template-columns:1fr}}
 .check.late .txt{color:#f87171}.late-tag{color:#f87171;border-color:color-mix(in srgb,#f87171 50%,transparent)}
 .stars{display:inline-flex;gap:2px}.stars button{border:0;background:none;cursor:pointer;font-size:15px;padding:0 1px;color:var(--line2)}.stars button.on{color:var(--accent);text-shadow:0 0 8px var(--glow)}
 </style>
@@ -237,6 +239,7 @@ details.minor{margin-top:10px}details.minor summary{cursor:pointer;color:var(--m
 <div class="toast" id="toast"></div>
 <input type="file" id="restoreFile" accept="application/json,.json" hidden>
 <input type="file" id="feedFile" accept="application/json,.json" hidden>
+<input type="file" id="expFile" accept=".csv,.txt,.json,text/csv,application/json" hidden>
 
 <script>
 "use strict";
@@ -249,7 +252,7 @@ const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","
 const DAYNAMES = {sun:0,sunday:0,mon:1,monday:1,tue:2,tues:2,tuesday:2,wed:3,weds:3,wednesday:3,thu:4,thur:4,thurs:4,thursday:4,fri:5,friday:5,sat:6,saturday:6};
 const MONTHS = {jan:0,january:0,feb:1,february:1,mar:2,march:2,apr:3,april:3,may:4,jun:5,june:5,jul:6,july:6,aug:7,august:7,sep:8,sept:8,september:8,oct:9,october:9,nov:10,november:10,dec:11,december:11};
 const AREAS = ["Health","Career","Money","Family","Friends","Learning","Fun","Inner peace"];
-const CARDS = {brain:"Brain dump",plan:"Today's plan",top3:"Top 3",list:"To-do list",checks:"Daily checks",water:"Water",sleep:"Sleep",move:"Move",habits:"Habits",checkin:"Check-in",coding:"Projects today",insta:"Instagram",watching:"Watching",ailearn:"AI learning",badminton:"Badminton",oneline:"One line a day"};
+const CARDS = {brain:"Brain dump",plan:"Today's plan",top3:"Top 3",list:"To-do list",checks:"Daily checks",money:"Expenses",water:"Water",sleep:"Sleep",move:"Move",habits:"Habits",checkin:"Check-in",coding:"Projects today",insta:"Instagram",watching:"Watching",ailearn:"AI learning",badminton:"Badminton",oneline:"One line a day"};
 const THEMES = {aurora:"Aurora",lagoon:"Lagoon",orchid:"Orchid",glacier:"Glacier",sunset:"Sunset",daylight:"Daylight"};
 const OLD_THEME = {paper:"daylight",sand:"daylight",mint:"daylight",midnight:"aurora",forest:"lagoon",plum:"orchid"};
 const THEME_SW = {aurora:["#070b14","#22d3ee","#8b5cf6"],lagoon:["#05110d","#34d399","#14b8a6"],orchid:["#10071a","#f472b6","#a855f7"],glacier:["#060b18","#60a5fa","#38bdf8"],sunset:["#0f0a0d","#fbbf24","#fb7185"],daylight:["#eef2f7","#0891b2","#7c3aed"]};
@@ -280,6 +283,114 @@ const PSTATUS = {live:"Live", building:"Building", paused:"Paused", minor:"Minor
 const PKIND = {app:"App", content:"Content", data:"Data", plan:"Plan"};
 const AIKIND = ["Video","Article","Tool","Course","Other"];
 const FEED_FORMAT = "lifetracker.projects";
+const EXP_CATS = ["Food & groceries","Eating out","Transport","Bills & rent","Shopping","Health","Family","Subscriptions","Education","Transfers","Other"];
+const EXP_FEED = "lifetracker.expenses";
+const EXP_SKIP_DEFAULT = "sweep, overdraft, credit card payment, cc payment, self transfer, own account";
+const EXP_RULES = [
+  [/swiggy|zomato|restaurant|cafe|domino|pizza|kfc|mcdonald|starbucks|burger|eatclub|eat club/i,"Eating out"],
+  [/bigbasket|blinkit|zepto|grofers|dmart|d-mart|grocery|supermarket|instamart|jiomart|more retail|spencer/i,"Food & groceries"],
+  [/uber|ola cabs|olacabs|rapido|irctc|petrol|fuel|hpcl|bpcl|iocl|indian oil|indigo|air india|akasa|spicejet|makemytrip|goibibo|redbus|fastag|metro|cleartrip|ixigo/i,"Transport"],
+  [/rent|electricity|power dist|meecl|bescom|broadband|airtel|jio|vodafone|bsnl|act fibernet|recharge|insurance|\blic\b|maintenance|lpg|indane/i,"Bills & rent"],
+  [/amazon|flipkart|myntra|ajio|nykaa|meesho|croma|reliance digital|decathlon|ikea/i,"Shopping"],
+  [/pharma|apollo|medplus|hospital|clinic|diagnostic|1mg|netmeds|doctor|chemist|medical/i,"Health"],
+  [/netflix|spotify|prime video|primevideo|hotstar|youtube|google play|apple\.com|openai|anthropic|claude|chatgpt|cursor|github|notion|canva|subscription|render\.com|vercel|supabase|apify|openrouter/i,"Subscriptions"],
+  [/school|college|course|udemy|coursera|tuition|fees/i,"Education"],
+  [/\bupi\b|imps|neft|rtgs|transfer/i,"Transfers"]
+];
+function expCat(desc){ const s = String(desc||""); for(const [re,c] of EXP_RULES) if(re.test(s)) return c; return "Other"; }
+function inr(n){ return "₹"+Math.round(n||0).toLocaleString("en-IN"); }
+function mkDate(y,mo,d){ if(!(y>=1990 && y<=2100) || !(mo>=1 && mo<=12) || !(d>=1 && d<=31)) return null; const dt = new Date(y,mo-1,d); if(dt.getMonth() !== mo-1) return null; return y+"-"+pad(mo)+"-"+pad(d); }
+function parseAnyDate(s){
+  s = String(s||"").trim(); let m;
+  if((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return mkDate(+m[1],+m[2],+m[3]);
+  if((m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})\b/))){ let y = +m[3]; if(y < 100) y += 2000; return mkDate(y,+m[2],+m[1]); }
+  if((m = s.match(/^(\d{1,2})[\s\-\/.]*([A-Za-z]{3,9})[\s\-\/.,]*(\d{2,4})\b/))){ const mo = MONTHS[m[2].toLowerCase()]; if(mo === undefined) return null; let y = +m[3]; if(y < 100) y += 2000; return mkDate(y,mo+1,+m[1]); }
+  return null;
+}
+function parseMoney(v){
+  let s = String(v==null?"":v).trim(); if(!s) return NaN;
+  let neg = /^\(.*\)$/.test(s) || /^-/.test(s);
+  s = s.replace(/[()₹,\s]|rs\.?|inr/gi,"").replace(/(dr|cr)$/i,"").replace(/^-/,"");
+  if(!/^\d+(\.\d+)?$/.test(s)) return NaN;
+  const n = parseFloat(s); return neg ? -n : n;
+}
+function parseCSV(text){
+  const head = text.slice(0,4000), delim = [",",";","\t"].map(d=>[d,head.split(d).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const rows = []; let row = [], f = "", q = false;
+  for(let i=0;i<text.length;i++){
+    const c = text[i];
+    if(q){ if(c === '"'){ if(text[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+    else if(c === '"') q = true;
+    else if(c === delim){ row.push(f); f = ""; }
+    else if(c === "\n" || c === "\r"){ if(c === "\r" && text[i+1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
+    else f += c;
+  }
+  if(f !== "" || row.length){ row.push(f); rows.push(row); }
+  return rows.map(r => r.map(x => x.trim())).filter(r => r.some(x => x));
+}
+function expRef(date, amount, note){ return date+"|"+(+amount).toFixed(2)+"|"+String(note||"").toLowerCase().replace(/\s+/g," ").slice(0,40); }
+function planExpenses(text, fileName){
+  const raw = String(text||"").replace(/^\uFEFF/,""), t = raw.trim();
+  const have = new Set(S.expenses.map(e=>e.ref).filter(Boolean));
+  const skip = String(S.money.skip||"").toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
+  const items = []; let skipped = 0, dups = 0, credits = 0; const seen = {};
+  const push = (date, amount, note, cat, baseRef) => {
+    const lc = String(note||"").toLowerCase();
+    if(skip.some(w => lc.includes(w))){ skipped++; return; }
+    const b = baseRef || expRef(date, amount, note); seen[b] = (seen[b]||0) + 1; const ref = b+"#"+seen[b];
+    if(have.has(ref)){ dups++; return; }
+    items.push({id:uid(), date, amount:Math.round(amount*100)/100, cat:EXP_CATS.includes(cat)?cat:expCat(note), note:String(note||"").replace(/\s+/g," ").trim().slice(0,80), ref});
+  };
+  let kind;
+  if(t.startsWith("{")){
+    let o; try { o = JSON.parse(t); } catch(e){ throw new Error("That file isn't a statement or an expense file, so nothing was changed."); }
+    if(!o || o.format !== EXP_FEED || !Array.isArray(o.items)) throw new Error("That file isn't an expense file, so nothing was changed.");
+    kind = "expense file";
+    o.items.forEach(it => { const d = parseAnyDate(it && it.date), a = parseMoney(it && it.amount); if(!d || !(a > 0)) return; push(d, a, it.note||"", it.cat, it.ref ? "f:"+String(it.ref).slice(0,80) : null); });
+  } else {
+    kind = "statement";
+    const rows = parseCSV(raw);
+    const hi = rows.slice(0,60).findIndex(r => { const j = r.join(" ").toLowerCase(); return /date/.test(j) && /(debit|withdraw|amount)/.test(j); });
+    if(hi < 0) throw new Error("I couldn't find the columns in that file. Save the statement as CSV with a header row that has Date and Debit or Amount.");
+    const h = rows[hi].map(x => x.toLowerCase());
+    const find = re => h.findIndex(x => re.test(x));
+    let dc = find(/(transaction|txn|tran)\s*date/); if(dc < 0) dc = find(/date/);
+    const desc = find(/narration|description|particulars|remarks|details|merchant/);
+    const deb = find(/withdraw|debit|\bdr\b|paid out/);
+    const cre = find(/deposit|credit|\bcr\b|paid in/);
+    const typ = find(/^(type|dr\s*\/\s*cr|cr\s*\/\s*dr|debit\s*\/\s*credit)$/);
+    const amt = deb >= 0 ? deb : find(/amount/);
+    if(dc < 0 || amt < 0) throw new Error("I couldn't find the date and amount columns in that file.");
+    rows.slice(hi+1).forEach(r => {
+      const d = parseAnyDate(r[dc]); if(!d) return;
+      const cell = r[amt] || "", note = desc >= 0 ? r[desc] : "";
+      let a = parseMoney(cell);
+      if(deb >= 0){ if(!(a > 0)){ if(cre >= 0 && parseMoney(r[cre]) > 0) credits++; return; } }
+      else {
+        const ty = typ >= 0 ? String(r[typ]||"").toLowerCase() : "";
+        if(/cr|credit/.test(ty) || /cr$/i.test(cell.trim()) || a < 0 && false){ credits++; return; }
+        if(a < 0) a = -a;
+        if(!(a > 0)) return;
+      }
+      push(d, a, note, null, null);
+    });
+    kind = "statement";
+  }
+  if(!items.length && !dups && !skipped) throw new Error("No spending rows were found in that file, so nothing was changed.");
+  const total = items.reduce((s,e)=>s+e.amount,0), ds = items.map(e=>e.date).sort();
+  const lines = [];
+  if(items.length) lines.push("Add "+items.length+" expenses from "+fmtDate(parseKey(ds[0]))+" to "+fmtDate(parseKey(ds[ds.length-1]))+", "+inr(total)+" in all");
+  else lines.push("Add nothing new");
+  if(dups) lines.push("Skip "+dups+" already imported");
+  if(skipped) lines.push("Skip "+skipped+" that match your skip words");
+  if(credits) lines.push("Leave out "+credits+" money coming in");
+  const byCat = {}; items.forEach(e => byCat[e.cat] = (byCat[e.cat]||0) + e.amount);
+  const top = Object.entries(byCat).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  if(top.length) lines.push("Biggest: "+top.map(([c,v])=>c+" "+inr(v)).join(", "));
+  return {items, lines, kind, name:String(fileName||"").slice(0,60)};
+}
+function applyExpenses(pl){ const batch = uid(); pl.items.forEach(e => { e.src = pl.kind === "expense file" ? "feed" : "import"; e.batch = batch; }); S.expenses.push(...pl.items); return batch; }
+function spendIn(pred){ return S.expenses.filter(e => pred(e.date)).reduce((a,e)=>a+e.amount,0); }
 function toolList(v){ const a = Array.isArray(v) ? v : (v ? String(v).split(/[,+/&]| and /i) : []); const out = []; a.forEach(x => { const k = String(x).trim().toLowerCase().replace(/\s+/g,""); const key = k.startsWith("claude") ? "claude" : k.startsWith("anti") ? "antigravity" : (k.startsWith("chatgpt")||k.startsWith("gpt")||k.startsWith("openai")) ? "chatgpt" : k ? "other" : null; if(key && !out.includes(key)) out.push(key); }); return out.length ? out : ["other"]; }
 function statusOf(v){ const k = String(v||"").trim().toLowerCase(); if(PSTATUS[k]) return k; if(/live|deploy|launch/.test(k)) return "live"; if(/pause|hold|stop/.test(k)) return "paused"; if(/minor|one.?off|small/.test(k)) return "minor"; return "building"; }
 function normProject(p){
@@ -306,7 +417,7 @@ function defaults(){
     lifeWheel: AREAS.map(a => ({area:a, score:5})),
     goals:[], book:{title:"", totalPages:0, pagesRead:0}, notes:[],
     projects:[], codingLog:[], badminton:[],
-    insta:{accounts:[], posts:[], followers:[]}, watching:[], aiLog:[], checks:[]
+    insta:{accounts:[], posts:[], followers:[]}, watching:[], aiLog:[], checks:[], expenses:[], money:{cap:0, skip:EXP_SKIP_DEFAULT}
   };
 }
 function migrate(s){
@@ -317,8 +428,10 @@ function migrate(s){
   out.settings.targets = Object.assign({}, d.settings.targets, (s.settings||{}).targets || {});
   out.settings.cards = Object.assign({}, d.settings.cards, (s.settings||{}).cards || {});
   out.book = Object.assign({}, d.book, s.book || {});
-  ["repeats","habits","list","quitStreaks","goals","notes","projects","codingLog","badminton","watching","aiLog","checks"].forEach(k => { if(!Array.isArray(out[k])) out[k] = []; });
+  ["repeats","habits","list","quitStreaks","goals","notes","projects","codingLog","badminton","watching","aiLog","checks","expenses"].forEach(k => { if(!Array.isArray(out[k])) out[k] = []; });
   out.insta = Object.assign({accounts:[], posts:[], followers:[]}, s.insta || {}); ["accounts","posts","followers"].forEach(k => { if(!Array.isArray(out.insta[k])) out.insta[k] = []; });
+  out.money = Object.assign({cap:0, skip:EXP_SKIP_DEFAULT}, s.money || {});
+  out.expenses = out.expenses.filter(e => e && typeof e === "object" && /^\d{4}-\d{2}-\d{2}$/.test(e.date||"") && num(e.amount) > 0);
   out.projects = out.projects.filter(p => p && typeof p === "object").map(normProject);
   if(!Array.isArray(out.lifeWheel) || !out.lifeWheel.length) out.lifeWheel = d.lifeWheel;
   if(!out.days || typeof out.days !== "object") out.days = {};
@@ -489,12 +602,13 @@ function tweens(root){
 }
 function countUps(root){
   root.querySelectorAll("[data-cu]").forEach(el => {
-    const k = el.dataset.cu, to = parseFloat(el.dataset.to), dec = +(el.dataset.dec||0), suf = el.dataset.suf||"";
+    const k = el.dataset.cu, to = parseFloat(el.dataset.to), dec = +(el.dataset.dec||0), suf = el.dataset.suf||"", pre = el.dataset.pre||"";
+    const f = v => pre + (el.dataset.fmt === "inr" ? Math.round(v).toLocaleString("en-IN") : v.toFixed(dec)) + suf;
     const from = k in UI.prevNum ? UI.prevNum[k] : 0; UI.prevNum[k] = to;
-    if(RM || from === to || !isFinite(to) || typeof requestAnimationFrame !== "function"){ el.textContent = (isFinite(to)?to.toFixed(dec):el.textContent)+suf; return; }
+    if(RM || from === to || !isFinite(to) || typeof requestAnimationFrame !== "function"){ if(isFinite(to)) el.textContent = f(to); return; }
     const t0 = performance.now(), dur = 750;
-    el.textContent = from.toFixed(dec)+suf;
-    const step = () => { if(!el.isConnected) return; const p = Math.max(0, Math.min(1,(performance.now()-t0)/dur)), e = 1-Math.pow(1-p,3); el.textContent = (from+(to-from)*e).toFixed(dec)+suf; if(p<1) requestAnimationFrame(step); };
+    el.textContent = f(from);
+    const step = () => { if(!el.isConnected) return; const p = Math.max(0, Math.min(1,(performance.now()-t0)/dur)), e = 1-Math.pow(1-p,3); el.textContent = f(from+(to-from)*e); if(p<1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   });
 }
@@ -530,9 +644,10 @@ const ICONS = {
   checks:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12l2 2 4-4"/>',
   feed:'<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 2v5h-5M6 22v-5h5"/>',
   live:'<circle cx="12" cy="12" r="3"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/>',
-  pause:'<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>'
+  pause:'<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>',
+  money:'<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="3"/><path d="M6 6V4h12v2M5 10v5M19 10v5"/>'
 };
-const ICON_FOR = [["Instagram","insta"],["Watching","tv"],["Watched","tv"],["AI learning","ai"],["Daily checks","checks"],["Project feed","feed"],["Log work","coding"],["Add project","projects"],["Minor work","coding"],["Live","live"],["Building","coding"],["Paused","pause"],["Projects today","coding"],["Brain dump","brain"],["Top 3","top3"],["Today's plan","plan"],["To-do","list"],["Water","water"],["Sleep","sleep"],["Move","move"],["Habits","habits"],["Reading","reading"],["Check-in","checkin"],["Coding work","coding"],["Coding projects","projects"],["Projects","projects"],["Badminton","badminton"],["One line","oneline"],["Quit","quit"],["Word","word"],["Life wheel","wheel"],["Rate","rate"],["Goals","goals"],["New note","note"],["Notes","note"],["You","me"],["Daily targets","goals"],["Look","look"],["Cards","plan"],["Repeating","habits"],["Load setup","brain"],["Backup","backup"]];
+const ICON_FOR = [["Expenses","money"],["Spending","money"],["Instagram","insta"],["Watching","tv"],["Watched","tv"],["AI learning","ai"],["Daily checks","checks"],["Project feed","feed"],["Log work","coding"],["Add project","projects"],["Minor work","coding"],["Live","live"],["Building","coding"],["Paused","pause"],["Projects today","coding"],["Brain dump","brain"],["Top 3","top3"],["Today's plan","plan"],["To-do","list"],["Water","water"],["Sleep","sleep"],["Move","move"],["Habits","habits"],["Reading","reading"],["Check-in","checkin"],["Coding work","coding"],["Coding projects","projects"],["Projects","projects"],["Badminton","badminton"],["One line","oneline"],["Quit","quit"],["Word","word"],["Life wheel","wheel"],["Rate","rate"],["Goals","goals"],["New note","note"],["Notes","note"],["You","me"],["Daily targets","goals"],["Look","look"],["Cards","plan"],["Repeating","habits"],["Load setup","brain"],["Backup","backup"]];
 function iconFor(title){ const f = ICON_FOR.find(([p]) => title.startsWith(p)); if(f) return f[1]; if(/in days$/.test(title)) return "year"; return "sun"; }
 function svgIcon(k){ return `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]||ICONS.sun}</svg>`; }
 function ring(pct, size, stroke, label, sub, key, cu){
@@ -631,6 +746,7 @@ function renderToday(){
       ${done.length?`<div style="margin-top:8px"><button class="btn sm ghost" data-act="list-clear">Clear ${done.length} done</button></div>`:""}`);
   }
   if(C.checks) out += renderChecksCard(k, d);
+  if(C.money) out += renderMoneyCard(k);
   if(C.water){
     const tw_ = T.water||8, n = d.water, wp = Math.min(1, n/tw_), wfrom = tw("water", wp);
     out += card("c3","Water", n>=tw_?`<span class="good">goal reached</span>`:n+" of "+tw_+" glasses", `<div class="water"><button class="vessel" data-act="water-add" aria-label="Add a glass of water"><div class="liquid ${n?"":"empty"}" style="height:${(wfrom*100).toFixed(1)}%" data-tw="height" data-to="${(wp*100).toFixed(1)}%"><i style="left:24%;animation-delay:.2s"></i><i style="left:52%;animation-delay:1.2s"></i><i style="left:74%;animation-delay:2s"></i></div></button>
@@ -737,6 +853,34 @@ function renderAiCard(k){
     <div class="row" style="margin-top:8px">${projOpts?`<select name="aiproj" style="flex:1" aria-label="Linked project"><option value="">No project</option>${projOpts}</select>`:`<span class="grow"></span>`}<button class="btn pri" data-act="ai-log">Log</button></div>`;
   if(todayE.length) body += `<div style="margin-top:8px">${todayE.map(e=>`<div class="check"><span class="tag">${esc(e.kind)}</span><span class="grow small"><b style="font-weight:600">${esc(e.what)}</b>${e.takeaway?` <span class="muted">· ${esc(e.takeaway)}</span>`:""}</span><button class="x" data-act="ai-del" data-id="${e.id}" aria-label="Delete">×</button></div>`).join("")}</div>`;
   return card("c6","AI learning", todayE.length ? todayE.length+" today" : "", body);
+}
+function expPreview(){
+  if(!UI.exp) return "";
+  if(UI.exp.error) return `<div class="preview"><span style="color:#dc2626">${esc(UI.exp.error)}</span><div class="row" style="margin-top:8px"><button class="btn ghost" data-act="exp-cancel">Close</button></div></div>`;
+  return `<div class="preview"><b>This ${esc(UI.exp.plan.kind)} will:</b><ul>${UI.exp.plan.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul><div class="row" style="margin-top:8px">${UI.exp.plan.items.length?`<button class="btn pri" data-act="exp-apply">Add them</button>`:""}<button class="btn ghost" data-act="exp-cancel">${UI.exp.plan.items.length?"Cancel":"Close"}</button></div></div>`;
+}
+function renderMoneyCard(k){
+  const t0 = today0(), mPre = k.slice(0,8), yPre = k.slice(0,5);
+  const month = spendIn(d => d.startsWith(mPre) && d <= k), todayS = spendIn(d => d === k), year = spendIn(d => d.startsWith(yPre) && d <= k);
+  const monthsIn = t0.getMonth() + 1, cap = S.money.cap || 0;
+  const daysIn = new Date(t0.getFullYear(), t0.getMonth()+1, 0).getDate(), left = daysIn - t0.getDate() + 1;
+  let body = `<div class="stats"><div class="stat"><span class="tiny muted">This month</span><b data-cu="spm" data-to="${Math.round(month)}" data-pre="₹" data-fmt="inr">${inr(month)}</b></div><div class="stat"><span class="tiny muted">Today</span><b>${inr(todayS)}</b></div><div class="stat"><span class="tiny muted">Year so far</span><b>${inr(year)}</b></div><div class="stat"><span class="tiny muted">Average a month</span><b>${inr(year/monthsIn)}</b></div></div>`;
+  if(cap > 0){
+    const over = month > cap, pct = Math.min(100, month/cap*100);
+    body += `<div class="row small" style="margin-top:12px"><span class="grow">${over?`<span style="color:#f87171;font-weight:650">${inr(month-cap)} over your ${inr(cap)} cap</span>`:`${inr(cap-month)} left of ${inr(cap)}`}</span><span class="tiny muted">${over?"":inr((cap-month)/left)+" a day for "+left+" days"}</span></div><div class="bar ${over?"over":""}" style="margin-top:6px"><i style="width:${pct.toFixed(1)}%"></i></div>`;
+  } else body += `<div class="tiny muted" style="margin-top:10px">Set a monthly cap in Me to see what's left each day.</div>`;
+  const byCat = {}; S.expenses.filter(e => e.date.startsWith(mPre) && e.date <= k).forEach(e => byCat[e.cat] = (byCat[e.cat]||0) + e.amount);
+  const top = Object.entries(byCat).sort((a,b)=>b[1]-a[1]).slice(0,4), mx = top.length ? top[0][1] : 1;
+  if(top.length) body += `<div style="margin-top:12px">${top.map(([c,v])=>`<div class="row small" style="margin:4px 0"><span style="width:120px" class="muted">${esc(c)}</span><div class="bar grow" style="height:6px"><i style="width:${(v/mx*100).toFixed(1)}%"></i></div><span style="min-width:72px;text-align:right;font-variant-numeric:tabular-nums">${inr(v)}</span></div>`).join("")}</div>`;
+  body += `<div class="row wrap" style="margin-top:12px"><input type="number" name="expamt" min="0" step="1" placeholder="Amount" data-enter="exp-add" style="width:110px" aria-label="Amount"><select name="expcat" style="flex:1;min-width:120px" aria-label="Category">${EXP_CATS.map(c=>`<option ${c===UI.lastCat?"selected":""}>${esc(c)}</option>`).join("")}</select></div>
+    <div class="row" style="margin-top:8px"><input type="text" name="expnote" placeholder="What for" data-enter="exp-add"><button class="btn pri" data-act="exp-add">Add</button></div>`;
+  const todayE = S.expenses.filter(e => e.date === k);
+  if(todayE.length) body += `<div style="margin-top:8px">${todayE.slice(-5).reverse().map(e=>`<div class="check"><span class="time">${inr(e.amount)}</span><span class="grow small">${esc(e.note||e.cat)} <span class="tag">${esc(e.cat)}</span></span><button class="x" data-act="exp-del" data-id="${e.id}" aria-label="Delete">×</button></div>`).join("")}</div>`;
+  const ms = Array.from({length:6},(_,i)=>new Date(t0.getFullYear(), t0.getMonth()-5+i, 1));
+  const mv = ms.map(m => { const p = keyOf(m).slice(0,8); return Math.round(spendIn(d => d.startsWith(p))); });
+  if(S.expenses.length) body += `<div class="small muted" style="margin:12px 0 4px">Last 6 months</div>${vbars(mv, Math.max(cap||0, ...mv, 1), ms.map(m=>MON[m.getMonth()]), "spend", cap||null)}`;
+  body += `<div class="row" style="margin-top:10px"><span class="tiny muted grow">${S.expenses.length?S.expenses.length+" entries":"Add spends here, or import a bank statement."}</span><button class="btn sm" data-act="exp-pick">Import statement</button></div>${expPreview()}`;
+  return card("c6","Expenses", cap>0 ? Math.round(month/cap*100)+"% of cap" : "", body);
 }
 function renderChecksCard(k, d){
   if(!S.checks.length) return card("c6","Daily checks","",`<div class="empty">No checks yet. Add your daily checks in Me.</div>`);
@@ -979,6 +1123,11 @@ function renderYear(){
   }).join("");
   out += `<section class="card c12"><h2 class="ct"><span class="dot"></span>Projects overview<span class="meta">${hrs(S.codingLog.reduce((a,e)=>a+e.minutes,0))} logged</span></h2>${S.projects.length?`<div class="stats" style="margin-bottom:12px">${Object.entries(TOOLS).map(([t,l])=>{ const ids = new Set(S.projects.filter(p=>p.tools[0]===t).map(p=>p.id)); return `<div class="stat"><span class="tiny muted">${l}</span><b>${hrs(S.codingLog.filter(e=>ids.has(e.projectId)).reduce((a,e)=>a+e.minutes,0))}</b><span class="tiny muted">${ids.size} projects</span></div>`; }).join("")}</div>`:""}
     ${S.projects.length?`<div style="overflow-x:auto"><table class="t"><thead><tr><th>Project</th><th>Tools</th><th>Time</th><th>Days</th><th>Progress</th><th>Last 12 weeks</th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty">Add projects on the Projects tab.</div>`}</section>`;
+  { const yPre = yr+"-", list = S.expenses.filter(e=>e.date.startsWith(yPre));
+    const mv = Array.from({length:12},(_,i)=>Math.round(list.filter(e=>e.date.slice(5,7)===pad(i+1)).reduce((a,e)=>a+e.amount,0)));
+    const tot = list.reduce((a,e)=>a+e.amount,0), byCat = {}; list.forEach(e => byCat[e.cat] = (byCat[e.cat]||0) + e.amount);
+    const cats = Object.entries(byCat).sort((a,b)=>b[1]-a[1]), cap = S.money.cap||0;
+    out += `<section class="card c12"><h2 class="ct"><span class="dot"></span>Spending in ${yr}<span class="meta">${inr(tot)}</span></h2>${list.length?`<div class="grid2"><div>${vbars(mv, Math.max(cap,...mv,1), MON.map(m=>m[0]), "yspend", cap||null)}</div><div>${cats.map(([c,v])=>`<div class="row small" style="margin:4px 0"><span class="grow">${esc(c)}</span><span class="tiny muted">${Math.round(v/tot*100)}%</span><b style="min-width:84px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums">${inr(v)}</b></div>`).join("")}</div></div>`:`<div class="empty">Spending you add or import lands here.</div>`}</section>`; }
   const fin = S.watching.filter(w=>w.status==="finished" && (w.finished||"").startsWith(String(yr)));
   out += `<section class="card c12"><h2 class="ct"><span class="dot"></span>Watched in ${yr}<span class="meta">${fin.length}</span></h2>${fin.length?fin.map(w=>`<div class="check"><span class="txt grow"><b style="font-weight:600">${esc(w.title)}</b> <span class="tag">${w.type==="movie"?"Movie":"Series"}</span></span><span class="tiny muted">${fmtDate(parseKey(w.finished))}</span><span class="stars">${[1,2,3,4,5].map(n=>`<button class="${(w.rating||0)>=n?"on":""}" data-act="w-rate" data-id="${w.id}" data-n="${n}" aria-label="Rate ${n}">★</button>`).join("")}</span><button class="btn sm ghost" data-act="w-back" data-id="${w.id}">Rewatch</button></div>`).join(""):`<div class="empty">Finished series and movies land here.</div>`}</section>`;
   // year in days
@@ -1031,6 +1180,11 @@ function renderMe(){
     <div class="row" style="margin-top:10px"><input type="text" name="igname" placeholder="Account name" data-enter="ig-add"><select name="igtool" style="width:auto" aria-label="Tool">${Object.entries(TOOLS).map(([t,l])=>`<option value="${t}">${l}</option>`).join("")}</select><button class="btn pri" data-act="ig-add">Add</button></div></section>`;
   out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Daily checks</h2>${S.checks.map(c=>`<div class="check"><input type="text" class="grow" data-ch="chk-name" data-id="${c.id}" value="${esc(c.name)}"><button class="x" data-act="chk-del" data-id="${c.id}" aria-label="Delete check">×</button></div>`).join("") || `<div class="empty">No checks yet.</div>`}
     <div class="row" style="margin-top:10px"><input type="text" name="chkname" placeholder="e.g. Sales files uploaded" data-enter="chk-add"><button class="btn pri" data-act="chk-add">Add check</button></div><div class="tiny muted" style="margin-top:6px">Open checks turn red on Today after 9 pm.</div></section>`;
+  out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Expenses</h2><div class="stack">
+    <div class="row"><span class="grow">Monthly spending cap (₹)</span><input type="number" min="0" step="500" data-ch="exp-cap" value="${S.money.cap||""}" placeholder="None" style="width:120px"></div>
+    <label class="small muted">Skip rows that contain (comma separated)</label><input type="text" data-ch="exp-skip" value="${esc(S.money.skip||"")}">
+    <div class="row"><span class="tiny muted grow">Import a bank or card statement saved as CSV, or an expense file. It's read in this browser and never uploaded.</span><button class="btn" data-act="exp-pick">Import</button></div>${expPreview()}
+    ${S.expenses.length?`<div class="tiny muted">${S.expenses.length} expenses stored.</div>`:""}</div></section>`;
   out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Life wheel areas</h2><div class="wheel-rows">${S.lifeWheel.map((a,i)=>`<input type="text" data-ch="wheel-name" data-i="${i}" value="${esc(a.area)}">`).join("")}</div></section>`;
   // setup code
   out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Load setup code</h2>
@@ -1043,7 +1197,7 @@ function renderMe(){
   out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Backup and restore</h2>
     <div class="small muted">Everything lives only in this browser. Download a backup now and then, and use it to move your data to another device.</div>
     <div class="row wrap" style="margin-top:10px"><button class="btn pri" data-act="backup">Download backup</button><button class="btn" data-act="restore-pick">Restore from file</button></div>
-    <div class="tiny muted" style="margin-top:8px">${nDays} days, ${S.notes.length} notes, ${S.projects.length} projects, ${S.codingLog.length} work entries, ${S.badminton.length} badminton games stored.</div>
+    <div class="tiny muted" style="margin-top:8px">${nDays} days, ${S.notes.length} notes, ${S.projects.length} projects, ${S.codingLog.length} work entries, ${S.badminton.length} badminton games, ${S.expenses.length} expenses stored.</div>
     ${UI.restore?(UI.restore.error?`<div class="preview" style="color:#dc2626">${esc(UI.restore.error)}</div>`:`<div class="preview">Backup has ${UI.restore.summary}. Restoring replaces everything in this browser.<div class="row" style="margin-top:8px"><button class="btn pri" data-act="restore-apply">Replace my data</button><button class="btn ghost" data-act="restore-cancel">Cancel</button></div></div>`):""}
     <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:10px">${UI.erase?`<div class="small" style="margin-bottom:6px">This deletes everything in this browser. It can't be undone.</div><div class="row"><button class="btn danger" data-act="erase-2">Yes, erase everything</button><button class="btn ghost" data-act="erase-cancel">Keep my data</button></div>`:`<button class="btn sm danger" data-act="erase-1">Erase all data</button>`}</div></section>`;
   out += `<section class="card c12 small muted">Life Tracker 1.0 · your data is stored in this browser only and is never sent anywhere.</section>`;
@@ -1094,6 +1248,7 @@ function parseSetup(raw){
   if(plan.watching) lines.push("Add to Watching: "+plan.watching.map(w=>w.title).join(", "));
   add(o.checks, S.checks, "name", "checks", c => ({id:uid(), name:String(c.name||c).slice(0,60)}));
   if(plan.checks) lines.push("Add daily checks: "+plan.checks.map(c=>c.name).join(", "));
+  { const cp = num(o.spendCap != null ? o.spendCap : (o.money||{}).cap, 0); if(cp > 0){ plan.spendCap = Math.round(cp); lines.push("Set your monthly spending cap to "+inr(plan.spendCap)); } }
   if(Array.isArray(o.lifeWheel) && o.lifeWheel.length){ plan.wheel = o.lifeWheel.slice(0,10).map(a=>({area:String(a.area||a).slice(0,24), score:clamp(Math.round(num(a.score,5)),1,10)})); lines.push("Set your life wheel: "+plan.wheel.map(a=>a.area+" "+a.score).join(", ")); }
   if(o.book && o.book.title){ plan.book = {title:String(o.book.title).slice(0,100), totalPages:Math.max(0,Math.round(num(o.book.totalPages,0)))}; lines.push("Set your current book to "+plan.book.title); }
   if(!lines.length) throw new Error("The code loaded, but there was nothing new in it to add.");
@@ -1115,6 +1270,7 @@ function applySetup(p){
   if(p.insta) S.insta.accounts.push(...p.insta);
   if(p.watching) S.watching.push(...p.watching);
   if(p.checks) S.checks.push(...p.checks);
+  if(p.spendCap) S.money.cap = p.spendCap;
   if(p.wheel) S.lifeWheel = p.wheel;
   if(p.book) S.book = {title:p.book.title, totalPages:p.book.totalPages, pagesRead:0};
 }
@@ -1232,6 +1388,11 @@ Object.assign(A, {
   "chk-toggle": el => { const d = day(todayKey()); const i = d.checksDone.indexOf(el.dataset.id); i<0 ? d.checksDone.push(el.dataset.id) : d.checksDone.splice(i,1); },
   "chk-add": el => { const v = val(el,"chkname").trim(); if(!v) return false; S.checks.push({id:uid(), name:v.slice(0,60)}); },
   "chk-del": el => { S.checks = S.checks.filter(c=>c.id!==el.dataset.id); },
+  "exp-add": el => { const a = num(val(el,"expamt")); if(!(a > 0)){ toast("Type the amount first."); return false; } const cat = val(el,"expcat") || "Other", note = val(el,"expnote").trim().slice(0,80); UI.lastCat = cat; const e = {id:uid(), date:todayKey(), amount:Math.round(a*100)/100, cat, note, src:"manual"}; S.expenses.push(e); toast("Added "+inr(e.amount), "Undo", () => { S.expenses = S.expenses.filter(x=>x.id!==e.id); save(); render(); }); },
+  "exp-del": el => { S.expenses = S.expenses.filter(e=>e.id!==el.dataset.id); },
+  "exp-pick": () => { document.getElementById("expFile").click(); return "ui"; },
+  "exp-apply": () => { if(!UI.exp || !UI.exp.plan) return false; const n = UI.exp.plan.items.length, b = applyExpenses(UI.exp.plan); UI.exp = null; toast("Added "+n+" expenses", "Undo", () => { S.expenses = S.expenses.filter(e=>e.batch!==b); save(); render(); }); },
+  "exp-cancel": () => { UI.exp = null; return "ui"; },
 });
 Object.assign(CH, {
   "pnext": el => { const p = byId(S.projects, el.dataset.id); if(p){ p.nextStep = el.value.trim().slice(0,160); p.updatedAt = new Date().toISOString(); } },
@@ -1243,7 +1404,16 @@ Object.assign(CH, {
   "prepo": el => { const p = byId(S.projects, el.dataset.id); if(p){ p.links.repo = el.value.trim(); } },
   "ig-followers": el => { const n = Math.round(num(el.value,-1)); if(n < 0) return false; const k = todayKey(), id = el.dataset.id; S.insta.followers = S.insta.followers.filter(f=>!(f.accountId===id && f.date===k)); S.insta.followers.push({date:k, accountId:id, n}); },
   "ig-name": el => { const a = byId(S.insta.accounts, el.dataset.id); if(a && el.value.trim()) a.name = el.value.trim().slice(0,40); },
+  "exp-cap": el => { const v = Math.round(num(el.value,0)); S.money.cap = v > 0 ? v : 0; },
+  "exp-skip": el => { S.money.skip = el.value.slice(0,300); },
   "chk-name": el => { const c = byId(S.checks, el.dataset.id); if(c && el.value.trim()) c.name = el.value.trim().slice(0,60); },
+});
+document.getElementById("expFile").addEventListener("change", e => {
+  const f = e.target.files[0]; if(!f) return;
+  if(/\.(xlsx?|pdf)$/i.test(f.name)){ UI.exp = {error:"Save the statement as CSV first (in Excel: File, Save As, CSV), then import that file."}; render(); e.target.value = ""; return; }
+  const r = new FileReader();
+  r.onload = () => { try { UI.exp = {plan:planExpenses(r.result, f.name)}; } catch(err){ UI.exp = {error: err && err.message ? err.message : "That file couldn't be read, so nothing was changed."}; } render(); };
+  r.readAsText(f); e.target.value = "";
 });
 document.getElementById("feedFile").addEventListener("change", e => {
   const f = e.target.files[0]; if(!f) return;
@@ -1269,7 +1439,7 @@ window.addEventListener("storage", e => { if(e.key === KEY){ S = load(); render(
 let lastDay = todayKey();
 setInterval(() => { const n = new Date(); document.getElementById("clock").textContent = fmtDate(n)+" · "+fmtTime(pad(n.getHours())+":"+pad(n.getMinutes())); if(todayKey() !== lastDay){ lastDay = todayKey(); const a = document.activeElement; if(!a || !/INPUT|TEXTAREA|SELECT/.test(a.tagName)) render(); } }, 30000);
 render();
-window.LT = { parseLine, parseSetup, dayScore, keyOf, planFeed, applyFeed, exportFeed, get state(){ return S; } };
+window.LT = { parseLine, parseSetup, dayScore, keyOf, planFeed, applyFeed, exportFeed, planExpenses, applyExpenses, parseAnyDate, parseMoney, parseCSV, expCat, get state(){ return S; } };
 </script>
 </body>
 </html>
