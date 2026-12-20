@@ -142,6 +142,64 @@ const FIX = require("path").join(__dirname, "fixtures") + "/";
     const o7 = open(JSON.stringify({ version: 2, settings: {}, days: {}, expenses: [{ id: "z", date: tk2, amount: 40, cat: "Other", note: "x" }] }));
     ok(/Import your .* tracker to fill the left pan/.test(cardOf(o7.d, "Expenses").textContent), "asks for last month when missing");
     ok(o6.errors.length === 0 && o7.errors.length === 0, "no script errors in scale run"); }
+  // automatic sync from the Google script
+  { const o8 = open(); const w8 = o8.w, d8 = o8.d, L8 = w8.LT; const tk8 = L8.keyOf(new Date());
+    let calls = [], reply = { format: "lifetracker.expenses", items: [{ date: tk8, amount: 2353, note: "AMAZON", ref: "gm1" }, { date: tk8, amount: 619, note: "MPS*URC HQ PASC", ref: "gm2" }] };
+    w8.fetch = async (u) => { calls.push(u); return { json: async () => reply }; };
+    click(w8, q(d8, '[data-act="tab"][data-tab="me"]'));
+    click(w8, q(d8, '[data-act="sync-setup"]'));
+    const key = L8.state.money.sync.key;
+    ok(/^[0-9a-f]{36}$/.test(key) && /Copy script/.test(d8.body.textContent), "setup makes a private key and shows steps");
+    ok(L8.SYNC_SCRIPT.includes("__KEY__") && L8.SYNC_SCRIPT.includes("function doGet") && !L8.SYNC_SCRIPT.includes(key), "script template has a key slot, no key in code");
+    q(d8, '[name="syncurl"]').value = "https://example.com/x"; click(w8, q(d8, '[data-act="sync-connect"]'));
+    ok(!L8.state.money.sync.url, "rejects a non-Google URL");
+    q(d8, '[name="syncurl"]').value = "https://script.google.com/macros/s/ABC/exec"; click(w8, q(d8, '[data-act="sync-connect"]'));
+    await sleep(80);
+    ok(calls.length === 1 && calls[0].includes("key=" + key) && /since=\d{4}-\d{2}-01/.test(calls[0]), "fetches with key and since");
+    ok(L8.state.expenses.length === 2 && L8.state.expenses.every(e => e.src === "sync") && L8.state.expenses[0].cat === "Shopping", "synced spends added and categorised");
+    ok(/Automatic sync is on/.test(d8.body.textContent) && /2 new/.test(d8.body.textContent), "Me shows sync status");
+    await L8.syncExpenses(true);
+    ok(L8.state.expenses.length === 2 && L8.state.money.sync.lastNew === 0, "second sync adds nothing");
+    // delete one: it must not come back
+    click(w8, q(d8, '[data-act="tab"][data-tab="today"]'));
+    click(w8, cardOf(d8, "Expenses").querySelector('[data-act="exp-del"]'));
+    await L8.syncExpenses(true);
+    ok(L8.state.expenses.length === 1, "deleted synced spend stays deleted");
+    ok(/Auto-synced/.test(cardOf(d8, "Expenses").textContent), "Today shows auto-sync line");
+    // wrong key
+    reply = { error: "wrong key" }; await L8.syncExpenses(true);
+    ok(/key doesn't match/.test(L8.state.money.sync.error) && /Sync needs a look/.test(cardOf(d8, "Expenses").textContent), "wrong key reported");
+    reply = "not json"; w8.fetch = async () => ({ json: async () => { throw new Error("bad"); } }); await L8.syncExpenses(true);
+    ok(/web app/.test(L8.state.money.sync.error), "non-JSON answer reported");
+    // link another device: pasting url with key connects
+    const o9 = open(); o9.w.fetch = async () => ({ json: async () => ({ format: "lifetracker.expenses", items: [] }) });
+    click(o9.w, q(o9.d, '[data-act="tab"][data-tab="me"]')); click(o9.w, q(o9.d, '[data-act="sync-setup"]'));
+    q(o9.d, '[name="syncurl"]').value = "https://script.google.com/macros/s/ABC/exec?key=" + key; click(o9.w, q(o9.d, '[data-act="sync-connect"]'));
+    await sleep(60);
+    ok(o9.w.LT.state.money.sync.key === key && o9.w.LT.state.money.sync.url === "https://script.google.com/macros/s/ABC/exec" && !o9.w.LT.state.money.sync.error, "second device connects from linked URL");
+    // statement replaces synced spends and they don't return
+    const st = "Date,Transaction Remarks,Withdrawal Amount\n" + tk8.split("-").reverse().join("/") + ",AMAZON PAY,2353\n";
+    const pl = L8.planExpenses(st, "s.csv"); ok(pl.replaceIds.length === 1, "statement replaces synced spend for that date");
+    L8.applyExpenses(pl); reply = { format: "lifetracker.expenses", items: [{ date: tk8, amount: 2353, note: "AMAZON", ref: "gm1" }] }; w8.fetch = async () => ({ json: async () => reply });
+    await L8.syncExpenses(true);
+    ok(L8.state.expenses.filter(e => e.amount === 2353).length === 1, "replaced synced spend not pulled again");
+    click(w8, q(d8, '[data-act="tab"][data-tab="me"]')); click(w8, q(d8, '[data-act="sync-off"]'));
+    ok(!L8.state.money.sync.url && L8.state.expenses.length >= 1, "turn off keeps spends");
+    // statement rows in the sheet replace alert rows for their dates
+    { const o10 = open(); const L10 = o10.w.LT, t10 = L10.keyOf(new Date());
+      let rep10 = { format: "lifetracker.expenses", items: [{ date: t10, amount: 500, note: "UPI/SWIGGY/1", ref: "gm9", src: "alert" }] };
+      o10.w.fetch = async () => ({ json: async () => rep10 });
+      L10.state.money.sync = { url: "https://script.google.com/macros/s/X/exec", key: "abcdef0123456789abcd", last: null, lastNew: 0, error: "" };
+      await L10.syncExpenses(true);
+      ok(L10.state.expenses.length === 1 && L10.state.expenses[0].src === "sync", "alert row synced");
+      rep10 = { format: "lifetracker.expenses", items: [{ date: t10, amount: 500, note: "UPI/SWIGGY/1", ref: "gm9", src: "alert" }, { date: t10, amount: 520, note: "Swiggy", cat: "Food delivery", ref: "st-1", src: "statement" }, { date: t10, amount: 80, note: "Chai", cat: "Snacks", ref: "st-2", src: "statement" }] };
+      await L10.syncExpenses(true);
+      const ex10 = L10.state.expenses;
+      ok(ex10.length === 2 && ex10.every(e => e.src === "import") && ex10.some(e => e.cat === "Food delivery"), "statement rows replace alert rows and keep his categories");
+      await L10.syncExpenses(true);
+      ok(L10.state.expenses.length === 2, "nothing comes back on the next sync");
+      ok(o10.errors.length === 0, "no script errors in statement sync"); }
+    ok(o8.errors.length === 0 && o9.errors.length === 0, "no script errors in sync run: " + o8.errors.concat(o9.errors).join(" | ")); }
   // paste an expense file in Me
   { const o5 = open(); click(o5.w, q(o5.d, '[data-act="tab"][data-tab="me"]'));
     q(o5.d, '[name="exppaste"]').value = 'Here you go:\n```json\n' + JSON.stringify({ format: "lifetracker.expenses", items: [{ date: "2027-01-02", amount: 300, note: "Petrol HPCL", ref: "p1" }] }) + '\n```';

@@ -249,6 +249,9 @@ details.minor{margin-top:10px}details.minor summary{cursor:pointer;color:var(--m
 .pans b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums}
 .pans .pmid{text-align:center;padding-bottom:6px;font-weight:600;letter-spacing:.02em}
 .sc-over-txt{color:#f87171;font-weight:650}
+.syncbox{border:1px solid var(--line);border-radius:13px;padding:10px 12px;background:var(--field)}
+.syncbox .steps{margin:8px 0;padding-left:20px;line-height:1.55}
+.syncbox .steps li{margin:3px 0}
 .sc-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .sc-tile{display:grid;grid-template-columns:64px 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;text-align:left;padding:8px;border-radius:13px;border:1px solid var(--line);background:var(--field);color:var(--text);cursor:pointer;font:inherit}
 .sc-tile .scale{grid-row:1/3}
@@ -400,7 +403,7 @@ function statementRows(rows){
   return {rows:out, credits};
 }
 function planExpenses(input, fileName){
-  const have = new Set(S.expenses.map(e=>e.ref).filter(Boolean));
+  const have = new Set(S.expenses.map(e=>e.ref).filter(Boolean).concat(S.money.gone||[]));
   const skip = String(S.money.skip||"").toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
   const items = []; let skipped = 0, dups = 0, credits = 0, kind = "statement", sheet = ""; const seen = {}; let lo = null, hi = null;
   const push = (date, amount, note, cat, baseRef) => {
@@ -415,7 +418,7 @@ function planExpenses(input, fileName){
   if(typeof input === "string" && t.startsWith("{")){
     let o; try { o = JSON.parse(t); } catch(e){ throw new Error("That file isn't a statement or an expense file, so nothing was changed."); }
     if(!o || o.format !== EXP_FEED || !Array.isArray(o.items)) throw new Error("That file isn't an expense file, so nothing was changed.");
-    kind = "expense file";
+    kind = o.kind === "statement" ? "statement" : "expense file";
     o.items.forEach(it => { const d = parseAnyDate(it && it.date), a = parseMoney(it && it.amount); if(!d || !(a > 0)) return; push(d, a, it.note||"", it.cat, it.ref ? "f:"+String(it.ref).slice(0,80) : null); });
   } else {
     const sheets = typeof input === "string" ? [{name:"", rows:parseCSV(input.replace(/^\uFEFF/,""))}] : input;
@@ -426,7 +429,7 @@ function planExpenses(input, fileName){
     best.r.rows.forEach(x => push(x.date, x.amount, x.note, x.cat, null));
   }
   if(!items.length && !dups && !skipped) throw new Error("No spending rows were found in that file, so nothing was changed.");
-  const replace = kind === "statement" && lo ? S.expenses.filter(e => e.src === "feed" && e.date >= lo && e.date <= hi) : [];
+  const replace = kind === "statement" && lo ? S.expenses.filter(e => (e.src === "feed" || e.src === "sync") && e.date >= lo && e.date <= hi) : [];
   const total = items.reduce((s,e)=>s+e.amount,0), ds = items.map(e=>e.date).sort();
   const lines = [];
   if(sheet) lines.push("Read the sheet \""+sheet+"\"");
@@ -445,7 +448,8 @@ function applyExpenses(pl){
   const batch = uid(), rm = new Set(pl.replaceIds||[]);
   const removed = S.expenses.filter(e => rm.has(e.id));
   S.expenses = S.expenses.filter(e => !rm.has(e.id));
-  pl.items.forEach(e => { e.src = pl.kind === "expense file" ? "feed" : "import"; e.batch = batch; });
+  removed.forEach(e => { if(e.ref) forgetRef(e.ref); });
+  pl.items.forEach(e => { e.src = pl.kind === "expense file" ? "feed" : pl.kind === "sync" ? "sync" : "import"; e.batch = batch; });
   S.expenses.push(...pl.items);
   return {batch, removed};
 }
@@ -495,6 +499,54 @@ async function xlsxSheets(buf){
   }
   return out;
 }
+const SYNC_SCRIPT = "// Life Tracker auto-sync. This runs in your own Google account only.\n// Every hour it reads ICICI Bank spend alerts in your Gmail, logs each spend\n// in a sheet in your Drive, and hands the list to Life Tracker when Life\n// Tracker asks with your private key. It never sends mail or changes Gmail.\n// Rows with Source 'statement' (your monthly tracker) replace the alert rows\n// for the same dates when Life Tracker reads them.\nvar KEY = '__KEY__';\nvar QUERY = 'from:(icici.bank.in OR icicibank.com) -subject:(declined OR otp OR statement OR password)';\n\n// Run this once from the editor. It makes the sheet, sets the hourly timer\n// and reads the last 60 days of alerts.\nfunction setup() {\n  var p = PropertiesService.getScriptProperties();\n  if (!p.getProperty('SHEET_ID')) {\n    var ss = SpreadsheetApp.create('Life Tracker spends (auto)');\n    ss.getSheets()[0].appendRow(['Id', 'Date', 'Amount', 'Paid to', 'Category', 'Source']);\n    p.setProperty('SHEET_ID', ss.getId());\n  }\n  ScriptApp.getProjectTriggers().forEach(function (t) {\n    if (t.getHandlerFunction() === 'syncAlerts') ScriptApp.deleteTrigger(t);\n  });\n  ScriptApp.newTrigger('syncAlerts').timeBased().everyHours(1).create();\n  syncAlerts(60);\n}\n\nfunction sheet_() {\n  var id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');\n  if (!id) throw new Error('Run setup first.');\n  return SpreadsheetApp.openById(id).getSheets()[0];\n}\n\nfunction parse_(msg) {\n  var subj = msg.getSubject() || '';\n  var body = (msg.getPlainBody() || '').replace(/\\s+/g, ' ');\n  var text = subj + ' ' + body;\n  if (/declin|revers|refund|one time password|\\botp\\b|has been credited|is credited|credited to your|payment received|received (?:a )?payment|thank you for (?:the )?payment/i.test(text)) return null;\n  if (!/(used for a transaction|purchase of|debited|has been used|spent)/i.test(body)) return null;\n  var m = body.match(/(?:INR|Rs\\.?)\\s?([\\d,]+(?:\\.\\d{1,2})?)/i);\n  if (!m) return null;\n  var amount = parseFloat(m[1].replace(/,/g, ''));\n  if (!(amount > 0)) return null;\n  var info = body.match(/Info:?\\s*(.+?)\\.(?:\\s|$)/i);\n  var to = info ? info[1].trim().slice(0, 60) : '';\n  var date = Utilities.formatDate(msg.getDate(), 'Asia/Kolkata', 'yyyy-MM-dd');\n  return ['gm' + msg.getId(), date, amount, to, '', 'alert'];\n}\n\nfunction syncAlerts(days) {\n  var sh = sheet_(), have = {};\n  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().forEach(function (r) { have[r[0]] = 1; });\n  var q = QUERY + ' newer_than:' + (typeof days === 'number' ? days : 3) + 'd';\n  var rows = [];\n  for (var start = 0; start < 2000; start += 100) {\n    var threads = GmailApp.search(q, start, 100);\n    threads.forEach(function (t) {\n      t.getMessages().forEach(function (msg) {\n        var id = 'gm' + msg.getId();\n        if (have[id]) return;\n        var r = parse_(msg);\n        if (r) { rows.push(r); have[id] = 1; }\n      });\n    });\n    if (threads.length < 100) break;\n  }\n  if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);\n}\n\nfunction doGet(e) {\n  var out;\n  if (!e || !e.parameter || e.parameter.key !== KEY) {\n    out = { error: 'wrong key' };\n  } else {\n    var since = e.parameter.since || '2000-01-01', sh = sheet_();\n    var vals = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues() : [];\n    out = { format: 'lifetracker.expenses', generatedAt: new Date().toISOString(), items: [] };\n    vals.forEach(function (r) {\n      var d = r[1] instanceof Date ? Utilities.formatDate(r[1], 'Asia/Kolkata', 'yyyy-MM-dd') : String(r[1]);\n      if (d >= since && Number(r[2]) > 0) out.items.push({ date: d, amount: Number(r[2]), note: String(r[3] || 'ICICI'), cat: String(r[4] || ''), src: String(r[5] || 'alert'), ref: String(r[0]) });\n    });\n  }\n  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);\n}\n";
+let syncing = false;
+function syncState(){ if(!S.money.sync || typeof S.money.sync !== "object") S.money.sync = {url:"", key:"", last:null, lastNew:0, error:""}; return S.money.sync; }
+function newSyncKey(){ const a = new Uint8Array(18); (window.crypto || {getRandomValues: x => x.map(() => Math.floor(Math.random()*256))}).getRandomValues(a); return Array.from(a, b => b.toString(16).padStart(2,"0")).join(""); }
+function syncUrlOk(u){ return /^https:\/\/script\.google(usercontent)?\.com\//.test(u); }
+function ago(iso){ if(!iso) return "never"; const m = Math.round((Date.now() - new Date(iso).getTime())/60000); return m < 1 ? "just now" : m < 60 ? m+" min ago" : m < 1440 ? Math.round(m/60)+" h ago" : Math.round(m/1440)+" d ago"; }
+async function syncExpenses(manual){
+  const sy = syncState(); if(!sy.url || !sy.key || syncing) return;
+  syncing = true;
+  try {
+    const since = keyOf(new Date(today0().getFullYear(), today0().getMonth()-2, 1));
+    const u = sy.url + (sy.url.includes("?") ? "&" : "?") + "key=" + encodeURIComponent(sy.key) + "&since=" + since;
+    const r = await fetch(u, {cache:"no-store"});
+    let o; try { o = await r.json(); } catch(_){ throw new Error("The script didn't answer with spends. Check that it's deployed as a web app that anyone can open."); }
+    if(o && o.error) throw new Error(o.error === "wrong key" ? "The key doesn't match the script. Copy the script from Me again and deploy it again." : String(o.error).slice(0,120));
+    let n = 0; const all = Array.isArray(o.items) ? o.items : [];
+    const stm = all.filter(x => x && x.src === "statement"), dates = stm.map(x => String(x.date)).sort(), lo = dates[0], hi = dates[dates.length-1];
+    const alerts = all.filter(x => x && x.src !== "statement" && !(lo && x.date >= lo && x.date <= hi));
+    const run = (items, kind) => { try { const pl = planExpenses(JSON.stringify({format:EXP_FEED, kind, items}), "sync"); pl.kind = kind === "statement" ? "statement" : "sync"; n += pl.items.length; if(pl.items.length || (pl.replaceIds||[]).length) applyExpenses(pl); } catch(e){ if(!/No spending rows/.test(e.message)) throw e; } };
+    if(stm.length) run(stm, "statement");
+    if(alerts.length) run(alerts, "alert");
+    sy.last = new Date().toISOString(); sy.lastNew = n; sy.error = ""; save();
+    const a = document.activeElement;
+    if(manual || (n && (!a || !/INPUT|TEXTAREA|SELECT/.test(a.tagName)))) render();
+    if(n || manual) toast(n ? n+" new spend"+(n===1?"":"s")+" synced" : "Spends are up to date");
+  } catch(e){
+    sy.error = (e && e.message ? e.message : "Sync failed").slice(0,200); save();
+    if(manual){ render(); toast("Sync didn't work: "+sy.error); }
+  } finally { syncing = false; }
+}
+function syncBlock(){
+  const sy = syncState();
+  if(sy.url) return `<div class="syncbox"><div class="row small"><span class="grow"><b>Automatic sync is on.</b> Last synced ${ago(sy.last)}${sy.last?" · "+sy.lastNew+" new":""}.</span></div>${sy.error?`<div class="small sc-over-txt" style="margin-top:4px">${esc(sy.error)}</div>`:""}
+    <div class="row wrap" style="margin-top:8px"><button class="btn sm pri" data-act="sync-now">Sync now</button><button class="btn sm" data-act="sync-link">${UI.syncLink?"Hide link":"Link another device"}</button><button class="btn sm ghost" data-act="sync-off">Turn off</button></div>
+    ${UI.syncLink?`<div class="tiny muted" style="margin-top:8px">Paste this into the same box on your other device. It holds your private key, so send it only to yourself.</div><textarea readonly rows="2" style="min-height:52px" onclick="this.select()">${esc(sy.url+(sy.url.includes("?")?"&":"?")+"key="+sy.key)}</textarea>`:""}</div>`;
+  if(!UI.syncSetup) return `<div class="syncbox"><div class="row small"><span class="grow">Let your ICICI alert emails fill this card by themselves, every hour.</span><button class="btn sm pri" data-act="sync-setup">Set up</button></div></div>`;
+  return `<div class="syncbox"><b class="small">Automatic sync, one-time setup (about 5 minutes on a computer)</b>
+    <ol class="small steps"><li>Open <b>script.google.com</b>, signed in to the Gmail that gets your ICICI alerts, and press <b>New project</b>.</li>
+    <li>Delete what's there, press <b>Copy script</b> below, paste it, and press <b>Save</b>.</li>
+    <li>Choose <b>setup</b> in the function list at the top and press <b>Run</b>. Google asks you to allow access: pick your account, then <b>Advanced</b>, <b>Go to project</b>, <b>Allow</b>. It's your own script, so Google shows that warning.</li>
+    <li>Press <b>Deploy</b>, <b>New deployment</b>, type <b>Web app</b>. Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>, press <b>Deploy</b> and copy the web app URL.</li>
+    <li>Paste the URL here and press <b>Connect</b>.</li></ol>
+    <div class="row"><button class="btn sm" data-act="sync-copy">Copy script</button><span class="tiny muted grow">The script reads only ICICI alert emails, keeps a log sheet in your Drive and never sends mail.</span></div>
+    <div class="row" style="margin-top:8px"><input type="text" name="syncurl" placeholder="https://script.google.com/macros/s/.../exec" data-enter="sync-connect"><button class="btn pri" data-act="sync-connect">Connect</button></div>
+    <div class="tiny muted" style="margin-top:6px">Anyone with both that URL and your private key could read your spend list, so keep them to yourself. The key stays in this browser.</div>
+    <div class="row" style="margin-top:6px"><span class="grow"></span><button class="btn sm ghost" data-act="sync-cancel">Close</button></div></div>`;
+}
+function forgetRef(ref){ const g = S.money.gone || (S.money.gone = []); if(!g.includes(ref)){ g.push(ref); if(g.length > 5000) g.splice(0, g.length-5000); } }
 function spendIn(pred){ return S.expenses.filter(e => pred(e.date)).reduce((a,e)=>a+e.amount,0); }
 function toolList(v){ const a = Array.isArray(v) ? v : (v ? String(v).split(/[,+/&]| and /i) : []); const out = []; a.forEach(x => { const k = String(x).trim().toLowerCase().replace(/\s+/g,""); const key = k.startsWith("claude") ? "claude" : k.startsWith("anti") ? "antigravity" : (k.startsWith("chatgpt")||k.startsWith("gpt")||k.startsWith("openai")) ? "chatgpt" : k ? "other" : null; if(key && !out.includes(key)) out.push(key); }); return out.length ? out : ["other"]; }
 function statusOf(v){ const k = String(v||"").trim().toLowerCase(); if(PSTATUS[k]) return k; if(/live|deploy|launch/.test(k)) return "live"; if(/pause|hold|stop/.test(k)) return "paused"; if(/minor|one.?off|small/.test(k)) return "minor"; return "building"; }
@@ -1017,7 +1069,7 @@ function renderMoneyCard(k){
   const ms = Array.from({length:6},(_,i)=>new Date(t0.getFullYear(), t0.getMonth()-5+i, 1));
   const mv = ms.map(m => { const p = keyOf(m).slice(0,8); return Math.round(spendIn(d => d.startsWith(p))); });
   if(S.expenses.length) side += `<div class="small muted" style="margin:12px 0 4px">Last 6 months</div>${vbars(mv, Math.max(cap||0, ...mv, 1), ms.map(m=>MON[m.getMonth()]), "spend", cap||null)}`;
-  side += `<div class="row" style="margin-top:10px"><span class="tiny muted grow">${S.expenses.length?S.expenses.length+(S.expenses.length===1?" entry":" entries"):"Add spends here, or import your tracker."}</span><button class="btn sm" data-act="exp-pick">Import</button></div>${expPreview()}`;
+  side += `<div class="row" style="margin-top:10px"><span class="tiny muted grow">${syncState().url?(syncState().error?`<span class="sc-over-txt">Sync needs a look in Me</span> · `:"Auto-synced "+ago(syncState().last)+" · "):""}${S.expenses.length?S.expenses.length+(S.expenses.length===1?" entry":" entries"):"Add spends here, or import your tracker."}</span><button class="btn sm" data-act="exp-pick">Import</button></div>${expPreview()}`;
   const meta = st === "over" && !sel ? `<span class="sc-over-txt">⚠ past ${lmName}</span>` : lastM > 0 ? Math.round(month/lastM*100)+"% of "+lmName : (cap>0 ? Math.round(month/cap*100)+"% of cap" : "");
   return card("c12 money-card st-"+(sel?scaleState(lastM,month):st),"Expenses", meta, `<div class="grid2"><div>${scale}</div><div>${side}</div></div>`);
 }
@@ -1323,6 +1375,7 @@ function renderMe(){
     <div class="row"><span class="grow">Monthly spending cap (₹)</span><input type="number" min="0" step="500" data-ch="exp-cap" value="${S.money.cap||""}" placeholder="None" style="width:120px"></div>
     <label class="small muted">Skip rows that contain (comma separated)</label><input type="text" data-ch="exp-skip" value="${esc(S.money.skip||"")}">
     <div class="row"><span class="tiny muted grow">Import your expense tracker (.xlsx), a bank or card statement (.xlsx or CSV), or an expense file. It's read in this browser and never uploaded.</span><button class="btn" data-act="exp-pick">Import</button></div>
+    ${syncBlock()}${UI.syncShow&&UI.syncSetup?`<textarea readonly rows="6" onclick="this.select()" style="font-family:var(--mono);font-size:11px">${esc(SYNC_SCRIPT.replace("__KEY__", syncState().key))}</textarea>`:""}
     <textarea name="exppaste" rows="2" style="min-height:60px" placeholder="Or paste the expense text Claude sends you"></textarea><div class="row"><span class="grow"></span><button class="btn sm" data-act="exp-paste">Preview</button></div>${expPreview()}
     ${S.expenses.length?`<div class="tiny muted">${S.expenses.length} ${S.expenses.length===1?"expense":"expenses"} stored.</div>`:""}</div></section>`;
   out += `<section class="card c6"><h2 class="ct"><span class="dot"></span>Life wheel areas</h2><div class="wheel-rows">${S.lifeWheel.map((a,i)=>`<input type="text" data-ch="wheel-name" data-i="${i}" value="${esc(a.area)}">`).join("")}</div></section>`;
@@ -1529,7 +1582,14 @@ Object.assign(A, {
   "chk-add": el => { const v = val(el,"chkname").trim(); if(!v) return false; S.checks.push({id:uid(), name:v.slice(0,60)}); },
   "chk-del": el => { S.checks = S.checks.filter(c=>c.id!==el.dataset.id); },
   "exp-add": el => { const a = num(val(el,"expamt")); if(!(a > 0)){ toast("Type the amount first."); return false; } const cat = val(el,"expcat") || "Other", note = val(el,"expnote").trim().slice(0,80); UI.lastCat = cat; const e = {id:uid(), date:todayKey(), amount:Math.round(a*100)/100, cat, note, src:"manual"}; S.expenses.push(e); toast("Added "+inr(e.amount), "Undo", () => { S.expenses = S.expenses.filter(x=>x.id!==e.id); save(); render(); }); },
-  "exp-del": el => { S.expenses = S.expenses.filter(e=>e.id!==el.dataset.id); },
+  "exp-del": el => { const x = byId(S.expenses, el.dataset.id); if(x && x.ref) forgetRef(x.ref); S.expenses = S.expenses.filter(e=>e.id!==el.dataset.id); },
+  "sync-setup": () => { const sy = syncState(); if(!sy.key) sy.key = newSyncKey(); UI.syncSetup = true; },
+  "sync-cancel": () => { UI.syncSetup = false; return "ui"; },
+  "sync-copy": () => { const txt = SYNC_SCRIPT.replace("__KEY__", syncState().key); const done = () => toast("Script copied. Paste it into script.google.com."); if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => { UI.syncShow = true; render(); }); else { UI.syncShow = true; } return "ui"; },
+  "sync-connect": el => { let v = val(el,"syncurl").trim(); if(!syncUrlOk(v)){ toast("Paste the web app URL from Google. It starts with https://script.google.com/"); return false; } const sy = syncState(); const m = v.match(/[?&]key=([0-9a-f]{16,})/i); if(m){ sy.key = m[1]; v = v.replace(/[?&]key=[0-9a-f]+/i, "").replace(/\?$/,""); } if(!sy.key){ toast("Set up the script first."); return false; } sy.url = v; sy.error = ""; UI.syncSetup = false; save(); syncExpenses(true); },
+  "sync-now": () => { syncExpenses(true); return "ui"; },
+  "sync-link": () => { UI.syncLink = !UI.syncLink; return "ui"; },
+  "sync-off": () => { const sy = syncState(); sy.url = ""; sy.error = ""; sy.last = null; UI.syncLink = false; toast("Automatic sync is off. Your spends stay here."); },
   "exp-pick": () => { document.getElementById("expFile").click(); return "ui"; },
   "exp-apply": () => { if(!UI.exp || !UI.exp.plan) return false; const n = UI.exp.plan.items.length, res = applyExpenses(UI.exp.plan); UI.exp = null; toast("Added "+n+(n===1?" expense":" expenses"), "Undo", () => { S.expenses = S.expenses.filter(e=>e.batch!==res.batch).concat(res.removed); save(); render(); }); },
   "exp-cancel": () => { UI.exp = null; return "ui"; },
@@ -1588,7 +1648,10 @@ window.addEventListener("storage", e => { if(e.key === KEY){ S = load(); render(
 let lastDay = todayKey();
 setInterval(() => { const n = new Date(); document.getElementById("clock").textContent = fmtDate(n)+" · "+fmtTime(pad(n.getHours())+":"+pad(n.getMinutes())); if(todayKey() !== lastDay){ lastDay = todayKey(); const a = document.activeElement; if(!a || !/INPUT|TEXTAREA|SELECT/.test(a.tagName)) render(); } }, 30000);
 render();
-window.LT = { xlsxSheets, parseLine, parseSetup, dayScore, keyOf, planFeed, applyFeed, exportFeed, planExpenses, applyExpenses, parseAnyDate, parseMoney, parseCSV, expCat, get state(){ return S; } };
+setTimeout(() => syncExpenses(false), 1200);
+setInterval(() => syncExpenses(false), 30*60000);
+document.addEventListener("visibilitychange", () => { const sy = syncState(); if(document.visibilityState === "visible" && sy.url && (!sy.last || Date.now() - new Date(sy.last).getTime() > 10*60000)) syncExpenses(false); });
+window.LT = { syncExpenses, SYNC_SCRIPT, xlsxSheets, parseLine, parseSetup, dayScore, keyOf, planFeed, applyFeed, exportFeed, planExpenses, applyExpenses, parseAnyDate, parseMoney, parseCSV, expCat, get state(){ return S; } };
 </script>
 </body>
 </html>
