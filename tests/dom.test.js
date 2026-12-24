@@ -159,7 +159,7 @@ ok(w.LT.state.insta.accounts.length === 1, "instagram account added");
 // setup code: preview and apply
 q(d, '[name="setup"]').value = '{"lifeTracker":1,"name":"Rohit","wordOfYear":"Steady","habits":[{"name":"Read 20 pages","days":"daily"}],"projects":[{"name":"SARAI","tools":"Claude","status":"live","progress":70},{"name":"Onco-Care","tools":["antigravity"],"status":"live","parent":"SARAI"}],"instagram":[{"name":"MarVerseIQ","tools":["chatgpt","claude"]}],"watching":[{"title":"The Bear","season":3,"episode":4}],"checks":["Donut posted"],"goals":[{"title":"Ship v2","steps":["Fix","Deploy"]}]}';
 click(w, q(d, '[data-act="setup-preview"]'));
-ok(q(d, ".preview") && q(d, ".preview").textContent.includes("Add 1 habits"), "setup preview");
+ok(q(d, ".preview") && q(d, ".preview").textContent.includes("Add 1 habit:"), "setup preview");
 ok(w.LT.state.settings.name === "", "setup not applied before confirm");
 click(w, q(d, '[data-act="setup-apply"]'));
 const S3 = w.LT.state;
