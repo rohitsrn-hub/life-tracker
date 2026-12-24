@@ -1473,15 +1473,15 @@ function parseSetup(raw){
   if(o.cards && typeof o.cards === "object"){ plan.cards = {}; Object.keys(CARDS).forEach(k=>{ if(typeof o.cards[k] === "boolean") plan.cards[k] = o.cards[k]; }); const off = Object.keys(plan.cards).filter(k=>!plan.cards[k]); if(Object.keys(plan.cards).length) lines.push(off.length?"Hide cards: "+off.map(k=>CARDS[k]).join(", "):"Show all chosen cards"); }
   const add = (arr, existing, key, label, map) => { if(!Array.isArray(arr)) return; const have = new Set(existing.map(x=>lc(x[key]))); const items = arr.map(map).filter(x=>x && x[key] && !have.has(lc(x[key]))); if(items.length){ plan[label] = items; } };
   add(o.habits, S.habits, "name", "habits", h => ({id:uid(), name:String(h.name||h).slice(0,80), weekdays:toWeekdays(h.days), created:todayKey()}));
-  if(plan.habits) lines.push("Add "+plan.habits.length+" habits: "+plan.habits.map(h=>h.name).join(", "));
+  if(plan.habits) lines.push("Add "+(plan.habits.length===1?"1 habit":plan.habits.length+" habits")+": "+plan.habits.map(h=>h.name).join(", "));
   add(o.repeats, S.repeats, "text", "repeats", r => ({id:uid(), text:String(r.text||r).slice(0,80), time:normTime(r.time), weekdays:toWeekdays(r.days), from:todayKey()}));
-  if(plan.repeats) lines.push("Add "+plan.repeats.length+" repeating items: "+plan.repeats.map(r=>r.text).join(", "));
+  if(plan.repeats) lines.push("Add "+(plan.repeats.length===1?"1 repeating item":plan.repeats.length+" repeating items")+": "+plan.repeats.map(r=>r.text).join(", "));
   add(o.goals, S.goals, "title", "goals", g => ({id:uid(), title:String(g.title||g).slice(0,120), steps:(Array.isArray(g.steps)?g.steps:[]).map(s=>({text:String(s.text||s).slice(0,120), done:false}))}));
-  if(plan.goals) lines.push("Add "+plan.goals.length+" goals: "+plan.goals.map(g=>g.title).join(", "));
+  if(plan.goals) lines.push("Add "+(plan.goals.length===1?"1 goal":plan.goals.length+" goals")+": "+plan.goals.map(g=>g.title).join(", "));
   add(o.quit, S.quitStreaks, "name", "quit", q => ({id:uid(), name:String(q.name||q).slice(0,60), since:/^\d{4}-\d{2}-\d{2}$/.test(q.since||"")?q.since:todayKey()}));
   if(plan.quit) lines.push("Track quitting: "+plan.quit.map(q=>q.name).join(", "));
   add(o.projects, S.projects, "name", "projects", p => { const o2 = typeof p === "object" ? p : {name:p}; const np = normProject({name:String(o2.name||"").slice(0,80), tools:o2.tools||o2.tool, status:o2.status, kind:o2.kind, progress:o2.progress, nextStep:o2.nextStep, links:{live:String(o2.live||(o2.links||{}).live||""), repo:String(o2.repo||(o2.links||{}).repo||"")}}); np._parentName = o2.parent ? String(o2.parent) : ""; return np; });
-  if(plan.projects) lines.push("Add "+plan.projects.length+" projects: "+plan.projects.map(p=>p.name+" ("+p.tools.map(t=>TOOLS[t]).join(", ")+", "+PSTATUS[p.status]+")").join("; "));
+  if(plan.projects) lines.push("Add "+(plan.projects.length===1?"1 project":plan.projects.length+" projects")+": "+plan.projects.map(p=>p.name+" ("+p.tools.map(t=>TOOLS[t]).join(", ")+", "+PSTATUS[p.status]+")").join("; "));
   add(o.instagram, S.insta.accounts, "name", "insta", a => ({id:uid(), name:String(a.name||a).slice(0,40), tools:toolList(a.tools||a.tool)}));
   if(plan.insta) lines.push("Add Instagram accounts: "+plan.insta.map(a=>a.name).join(", "));
   add(o.watching, S.watching.filter(w=>w.status==="watching"), "title", "watching", w => ({id:uid(), title:String(w.title||w).slice(0,80), type:w.type==="movie"?"movie":"series", where:String(w.where||"").slice(0,30), season:Math.max(1,Math.round(num(w.season,1))), episode:Math.max(0,Math.round(num(w.episode,0))), status:"watching", started:todayKey()}));

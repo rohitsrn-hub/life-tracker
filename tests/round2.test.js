@@ -22,7 +22,7 @@ const code = { lifeTracker: 1, habits: [{ name: "Morning juice and dry fruits", 
 // Sunday 3 Jan 2027, 19:30 local
 { const o = open(null, "2027-01-03T19:30:00"); const L = o.w.LT;
   const r = L.parseSetup(JSON.stringify(code));
-  ok(r.lines.some(l => /Sales files uploaded \(by 7(:00)? ?pm\)/i.test(l)) && r.lines.some(l => /save ₹10,000/.test(l)) && r.lines.some(l => /90 kg to 80 kg.*every Sunday/.test(l)), "preview lines: " + r.lines.join(" | "));
+  ok(r.lines.some(l => /Sales files uploaded \(by 7(:00)? ?pm\)/i.test(l)) && r.lines.some(l => /Add 2 habits/.test(l)) && r.lines.some(l => /Add 2 repeating items/.test(l)) && r.lines.some(l => /save ₹10,000/.test(l)) && r.lines.some(l => /90 kg to 80 kg.*every Sunday/.test(l)), "preview lines: " + r.lines.join(" | "));
   L.applySetup(r.plan); o.w.localStorage.setItem("lifeTracker.v1", JSON.stringify(L.state));
   const s = L.state;
   ok(s.habits.length === 2 && s.repeats.length === 2 && s.checks[0].time === "19:00", "habits, repeats, check time applied");
