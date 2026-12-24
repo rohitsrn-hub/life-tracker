@@ -66,6 +66,16 @@ The Expenses card on Today opens with a balance scale: last month on the left pa
 
 `cat` is optional and must be one of the card's categories; `ref` stops the same item being added twice. Statements and files are read in your browser and never uploaded.
 
+## Updates from your dashboards
+
+The **Updates** card on Today shows the newest note from each of your other dashboards (weekly dashboard, Second Brain, Rosh-OS, market brief, or any other source). Notes arrive with the automatic sync: each weekly or daily run adds one row to the **Updates** tab of your private sheet "Life Tracker spends (auto)", with these columns:
+
+| Date | Source | Headline | Detail | Link |
+|---|---|---|---|---|
+| 2027-01-03 | Weekly dashboard | One line on what changed | Up to two or three short sentences | https link to open the dashboard |
+
+Only `https` links are shown. Nothing from this tab is stored in this repository.
+
 ## Project feed (for RoshOS)
 
 Projects → **Export feed** downloads a JSON file in this shape, and **Import feed** merges one back in. Importing matches projects by id or name, adds new ones, updates a project only when the feed's copy is newer, skips log entries it already has, and never deletes anything.

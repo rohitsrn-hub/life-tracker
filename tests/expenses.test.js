@@ -206,11 +206,11 @@ const FIX = "/home/user/lt-build/fixtures/";
       L11.state.money.sync = { url: "https://script.google.com/macros/s/X/exec", key: "abcdef0123456789abcd", last: null, lastNew: 0, error: "" };
       await L11.syncExpenses(true); click(o11.w, q(o11.d, '[data-act="tab"][data-tab="me"]'));
       ok(L11.state.expenses.length === 2 && /sync script has an update/.test(q(o11.d, ".syncbox").textContent) && q(o11.d, '[data-act="sync-copy"]'), "old script: update steps and copy button");
-      rep = { format: "lifetracker.expenses", v: 2, items: [{ date: t11, amount: 1999, note: "OpenAILLC", ref: "gmA" }, { date: t11, amount: 2353, note: "AMAZON", ref: "gmC" }] };
+      rep = { format: "lifetracker.expenses", v: 3, items: [{ date: t11, amount: 1999, note: "OpenAILLC", ref: "gmA" }, { date: t11, amount: 2353, note: "AMAZON", ref: "gmC" }] };
       await L11.syncExpenses(true);
       await sleep(60); const ex = L11.state.expenses.map(e => e.amount).sort();
       ok(JSON.stringify(ex) === JSON.stringify([1999, 2353]) && !/sync script has an update/.test(q(o11.d, ".syncbox").textContent), "updated script: dropped row leaves, new row arrives, notice gone");
-      ok(L11.SYNC_SCRIPT.includes("var VERSION = 2") && L11.SYNC_SCRIPT.includes("processed your payment"), "page carries the updated script");
+      ok(L11.SYNC_SCRIPT.includes("var VERSION = 3") && L11.SYNC_SCRIPT.includes("processed your payment"), "page carries the updated script");
       ok(o11.errors.length === 0, "no script errors in update run"); }
     ok(o8.errors.length === 0 && o9.errors.length === 0, "no script errors in sync run: " + o8.errors.concat(o9.errors).join(" | ")); }
   // paste an expense file in Me

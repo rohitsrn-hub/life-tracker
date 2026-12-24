@@ -4,8 +4,11 @@
 // Tracker asks with your private key. It never sends mail or changes Gmail.
 // Rows with Source 'statement' (your monthly tracker) replace the alert rows
 // for the same dates when Life Tracker reads them.
+// The 'Updates' tab holds short weekly or daily notes from your other
+// dashboards (Date, Source, Headline, Detail, Link); Life Tracker shows the
+// newest one from each source.
 var KEY = '__KEY__';
-var VERSION = 2;
+var VERSION = 3;
 var QUERY = 'from:(icici.bank.in OR icicibank.com) -subject:(declined OR otp OR statement OR password)';
 
 // Run this once from the editor. It makes the sheet, sets the hourly timer
@@ -18,6 +21,7 @@ function setup() {
     ss.getSheets()[0].appendRow(['Id', 'Date', 'Amount', 'Paid to', 'Category', 'Source']);
     p.setProperty('SHEET_ID', ss.getId());
   }
+  updatesSheet_();
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (t.getHandlerFunction() === 'syncAlerts') ScriptApp.deleteTrigger(t);
   });
@@ -29,6 +33,13 @@ function setup() {
     if (keep.length) sh.getRange(2, 1, keep.length, 6).setValues(keep);
   }
   syncAlerts(60);
+}
+
+function updatesSheet_() {
+  var ss = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID'));
+  var sh = ss.getSheetByName('Updates');
+  if (!sh) { sh = ss.insertSheet('Updates'); sh.appendRow(['Date', 'Source', 'Headline', 'Detail', 'Link']); }
+  return sh;
 }
 
 function sheet_() {
@@ -88,6 +99,12 @@ function doGet(e) {
     vals.forEach(function (r) {
       var d = r[1] instanceof Date ? Utilities.formatDate(r[1], 'Asia/Kolkata', 'yyyy-MM-dd') : String(r[1]);
       if (d >= since && Number(r[2]) > 0) out.items.push({ date: d, amount: Number(r[2]), note: String(r[3] || 'ICICI'), cat: String(r[4] || ''), src: String(r[5] || 'alert'), ref: String(r[0]) });
+    });
+    var us = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('SHEET_ID')).getSheetByName('Updates');
+    out.updates = [];
+    if (us && us.getLastRow() > 1) us.getRange(2, 1, us.getLastRow() - 1, 5).getValues().slice(-200).forEach(function (r) {
+      var d = r[0] instanceof Date ? Utilities.formatDate(r[0], 'Asia/Kolkata', 'yyyy-MM-dd') : String(r[0]).slice(0, 10);
+      if (r[1] && r[2]) out.updates.push({ date: d, source: String(r[1]), headline: String(r[2]), detail: String(r[3] || ''), link: String(r[4] || '') });
     });
   }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
