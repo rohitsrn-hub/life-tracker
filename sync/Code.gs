@@ -28,7 +28,7 @@ function setup() {
   ScriptApp.newTrigger('syncAlerts').timeBased().everyHours(1).create();
   var sh = sheet_(), n = sh.getLastRow();
   if (n > 1) {
-    var keep = sh.getRange(2, 1, n - 1, 6).getValues().filter(function (r) { return r[5] !== 'alert'; });
+    var keep = sh.getRange(2, 1, n - 1, 6).getValues().filter(function (r) { return r[5] !== 'alert' && r[5] !== 'alert-si'; });
     sh.getRange(2, 1, n - 1, 6).clearContent();
     if (keep.length) sh.getRange(2, 1, keep.length, 6).setValues(keep);
   }
@@ -65,7 +65,7 @@ function parse_(msg) {
   var info = lead.match(/Info:?\s*(.+?)\.(?:\s|$)/i) || lead.match(/towards\s+(.+?)(?:,|\s+with\s|\s+through\s|\.\s)/i);
   var to = info ? info[1].trim().slice(0, 60) : '';
   var date = Utilities.formatDate(msg.getDate(), 'Asia/Kolkata', 'yyyy-MM-dd');
-  return ['gm' + msg.getId(), date, amount, to, '', 'alert'];
+  return ['gm' + msg.getId(), date, amount, to, '', /processed your payment/i.test(lead) ? 'alert-si' : 'alert'];
 }
 
 function syncAlerts(days) {
@@ -86,6 +86,38 @@ function syncAlerts(days) {
     if (threads.length < 100) break;
   }
   if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
+  dedupe_();
+}
+
+// An auto-pay ("standing instruction") charge on some cards sends two mails:
+// the auto-pay notice and the card alert. Keep the card alert, which has the
+// amount actually charged, and drop the matching auto-pay row: same day or
+// the next, the card amount equal or up to 6% more (tax or currency), and
+// the auto-pay merchant's first word inside the card merchant's name.
+function dedupe_() {
+  var sh = sheet_(), n = sh.getLastRow();
+  if (n < 3) return;
+  var rows = sh.getRange(2, 1, n - 1, 6).getValues(), used = {};
+  var keep = rows.filter(function (r) {
+    if (r[5] !== 'alert-si') return true;
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i][5] === 'alert' && !used[i] && sameCharge_(r, rows[i])) { used[i] = 1; return false; }
+    }
+    return true;
+  });
+  if (keep.length === rows.length) return;
+  sh.getRange(2, 1, n - 1, 6).clearContent();
+  sh.getRange(2, 1, keep.length, 6).setValues(keep);
+}
+
+function day_(v) { return v instanceof Date ? Utilities.formatDate(v, 'Asia/Kolkata', 'yyyy-MM-dd') : String(v).slice(0, 10); }
+
+function sameCharge_(si, card) {
+  var a = Number(si[2]), b = Number(card[2]);
+  if (!(b >= a - 0.01 && b <= a * 1.06 + 0.01)) return false;
+  if (Math.abs(new Date(day_(si[1])) - new Date(day_(card[1]))) / 864e5 > 1) return false;
+  var w = String(si[3]).toLowerCase().replace(/[^a-z]+/g, ' ').split(' ').filter(function (x) { return x.length >= 4; })[0];
+  return !!w && String(card[3]).toLowerCase().replace(/[^a-z]/g, '').indexOf(w) >= 0;
 }
 
 function doGet(e) {
